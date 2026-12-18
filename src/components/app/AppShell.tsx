@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="ap-header">
         <div className="ap-header-inner">
           <Link href="/" className="brand-link" aria-label="DawnBid home">
-            <Lockup size={24} />
+            <Lockup size={25} />
           </Link>
           <Suspense fallback={<TopNav path={null} />}>
             <TopNavLive />

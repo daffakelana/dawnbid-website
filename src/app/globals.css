@@ -507,40 +507,22 @@ code,
   }
 }
 
-/* Logo colours, shared by the landing page and the app */
-[data-theme="dark"],
+/* Logo, shared by the landing page and the app. Pink from the Figma mark (Frame 1). */
 :root {
-  --logo-sun: #ff8fbb;
-  --logo-wave-1: #ff2e7e;
-  --logo-wave-2: #c0145a;
-}
-
-[data-theme="light"] {
-  --logo-sun: #ff5c9b;
-  --logo-wave-1: #e8166d;
-  --logo-wave-2: #a50f4e;
+  --logo-mark: #f0357e;
+  --font-brand: "Satoshi", var(--font-sans), system-ui, sans-serif;
 }
 
 .lockup {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 6px;
 }
 
 .lockup-word {
-  display: inline-flex;
-  flex-direction: column;
-  font-weight: 600;
-  font-size: 19px;
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: 21px;
   line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.lockup-tag {
-  font-size: 9.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--pink);
-  margin-top: 3px;
+  letter-spacing: -0.02em;
 }

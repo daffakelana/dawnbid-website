@@ -509,7 +509,7 @@ export default function Home() {
       <footer className="site-footer">
         <div className="wrap footer-inner">
           <div className="footer-brand">
-            <Lockup size={24} />
+            <Lockup size={25} />
             <p className="muted small">
               Set your price. Set your deadline. Let compute compete. Prototype built from the
               DawnBid whitepaper v1.0; every figure on this page is example data.
