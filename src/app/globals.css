@@ -1,25 +1,34 @@
-/* DawnBid v2: layered dark surfaces with a pink accent. Light mode keeps the same structure. */
+/* Colors and type follow Mentha, Mintlify's design system (mintlify.design):
+   a 12-step neutral gray scale (converted from its display-p3 values), surfaces
+   0 to 3 plus sunken and inverse, base/strong strokes, three text inks.
+   The brand is Mentha's default Mintlify green (brand-11 for text and marks,
+   brand-12 / brand-5 for fills). The --pink-* names are kept so nothing else has
+   to change. Primary buttons are the brand fill: brand-11 in light,
+   brand-9 in dark. */
 :root,
 [data-theme="dark"] {
-  --bg: #09090b;
-  --bg-2: #0e0e12;
-  --surface: #121217;
-  --surface-2: #17171d;
-  --surface-3: #1d1d25;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.12);
-  --line-3: rgba(255, 255, 255, 0.2);
-  --text: #f4f4f6;
-  --text-2: #a1a1ad;
-  --text-3: #8a8a96;
-  --pink: #ff2e7e;
-  --pink-2: #ff5c9b;
-  --pink-ink: #ff6fa6;
-  --pink-btn: #d6125f;
-  --pink-btn-hover: #c40f57;
-  --pink-soft: rgba(255, 46, 126, 0.14);
-  --pink-line: rgba(255, 46, 126, 0.4);
-  --on-pink: #ffffff;
+  --bg: #191919;
+  --bg-2: #111111;
+  --surface: #222222;
+  --surface-2: #2a2a2a;
+  --surface-3: #313131;
+  --line: #2a2a2a;
+  --line-2: #313131;
+  --line-3: #484848;
+  --text: #eeeeee;
+  --text-2: #b4b4b4;
+  --text-3: #9a9a9a;
+  --pink: #58d5ba;
+  --pink-2: #86ead4;
+  --pink-ink: #58d5ba;
+  --pink-btn: #86ead4;
+  --pink-btn-hover: #a8f5e5;
+  --pink-soft: rgba(46, 255, 255, 0.11);
+  --pink-line: rgba(93, 255, 238, 0.29);
+  --on-pink: #0d1515;
+  --inverse: #fcfcfc;
+  --inverse-hover: #e6e6e6;
+  --on-inverse: #202020;
   --green: #2fd28a;
   --green-soft: rgba(47, 210, 138, 0.13);
   --amber: #f5b544;
@@ -27,35 +36,38 @@
   --red: #ff5a6a;
   --red-soft: rgba(255, 90, 106, 0.14);
   --blue: #6aa8ff;
-  --panel-ink: #060608;
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.7);
-  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 40px 80px -24px rgba(0, 0, 0, 0.85);
-  --glow: 0 0 0 1px rgba(255, 46, 126, 0.45), 0 8px 28px -6px rgba(255, 46, 126, 0.55);
-  --dot: rgba(255, 255, 255, 0.09);
+  --panel-ink: #111111;
+  --highlight: none;
+  --shadow-1: 0 1px 2px 0.5px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 1px 2px 0.5px rgba(0, 0, 0, 0.3), 0 8px 4px -2px rgba(0, 0, 0, 0.1);
+  --glow: 0 0 0 1px rgba(93, 255, 238, 0.29), 0 0 0 3px rgba(46, 255, 255, 0.11);
+  --dot: #2a2a2a;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f6f6f8;
-  --bg-2: #efeff3;
-  --surface: #ffffff;
-  --surface-2: #f8f8fa;
-  --surface-3: #f1f1f5;
-  --line: rgba(15, 15, 25, 0.08);
-  --line-2: rgba(15, 15, 25, 0.12);
-  --line-3: rgba(15, 15, 25, 0.22);
-  --text: #0c0c10;
-  --text-2: #55555f;
-  --text-3: #6b6b76;
-  --pink: #d0105c;
-  --pink-2: #b80d52;
-  --pink-ink: #b00c4f;
-  --pink-btn: #d0105c;
-  --pink-btn-hover: #b80d52;
-  --pink-soft: rgba(232, 22, 109, 0.09);
-  --pink-line: rgba(232, 22, 109, 0.35);
-  --on-pink: #ffffff;
+  --bg: #f9f9f9;
+  --bg-2: #efefef;
+  --surface: #fcfcfc;
+  --surface-2: #ffffff;
+  --surface-3: #efefef;
+  --line: #e8e8e8;
+  --line-2: #e0e0e0;
+  --line-3: #cecece;
+  --text: #202020;
+  --text-2: #4a4a4a;
+  --text-3: #707070;
+  --pink: #037864;
+  --pink-2: #16433c;
+  --pink-ink: #037864;
+  --pink-btn: #037864;
+  --pink-btn-hover: #025f50;
+  --pink-soft: rgba(0, 191, 146, 0.11);
+  --pink-line: rgba(0, 158, 118, 0.33);
+  --on-pink: #fcfcfc;
+  --inverse: #111111;
+  --inverse-hover: #2a2a2a;
+  --on-inverse: #fcfcfc;
   --green: #097544;
   --green-soft: rgba(15, 154, 92, 0.1);
   --amber: #93600a;
@@ -63,13 +75,28 @@
   --red: #c4243a;
   --red-soft: rgba(217, 45, 67, 0.09);
   --blue: #2563eb;
-  --panel-ink: #0b0b10;
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-1: 0 1px 2px rgba(15, 15, 25, 0.06), 0 12px 32px -12px rgba(15, 15, 25, 0.14);
-  --shadow-2: 0 2px 6px rgba(15, 15, 25, 0.06), 0 40px 80px -28px rgba(15, 15, 25, 0.22);
-  --glow: 0 0 0 1px rgba(232, 22, 109, 0.35), 0 8px 24px -6px rgba(232, 22, 109, 0.4);
-  --dot: rgba(15, 15, 25, 0.1);
+  --panel-ink: #111111;
+  --highlight: none;
+  --shadow-1: 0 1px 2px -0.5px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 1px 2px -0.5px rgba(0, 0, 0, 0.06), 0 8px 4px -2px rgba(0, 0, 0, 0.03);
+  --glow: 0 0 0 1px rgba(0, 158, 118, 0.33), 0 0 0 3px rgba(0, 191, 146, 0.11);
+  --dot: #e8e8e8;
   color-scheme: light;
+}
+
+/* Brand names for the green. The --pink-* tokens are older than the green and
+   keep their names so nothing breaks; new code and the design system page use
+   these. Declared on every themed element, so a nested [data-theme] wrapper
+   resolves its own values. */
+:root,
+[data-theme] {
+  --brand: var(--pink);
+  --brand-strong: var(--pink-2);
+  --brand-btn: var(--pink-btn);
+  --brand-btn-hover: var(--pink-btn-hover);
+  --on-brand: var(--on-pink);
+  --brand-soft: var(--pink-soft);
+  --brand-line: var(--pink-line);
 }
 
 * {
@@ -89,6 +116,8 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.6;
+  letter-spacing: -0.001em;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -169,11 +198,14 @@ code,
   top: 12px;
 }
 
-/* Small mono caps label, used for eyebrows and panel headers */
+/* Small mono caps label, used for eyebrows and panel headers.
+   Mintlify sets these in Paper Mono 12/16, weight 400, tracking 0.6px. */
 .label {
   font-family: var(--font-mono), monospace;
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--text-3);
 }
@@ -349,6 +381,15 @@ code,
   box-shadow: var(--highlight), 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
+/* In light, --surface-3 equals the track (--bg-2), so the chosen option vanished.
+   Lift it to white with a hairline instead. (--highlight is "none", which also
+   voided the shadow list above.) */
+[data-theme="light"] .seg button[aria-checked="true"],
+[data-theme="light"] .seg button[aria-selected="true"] {
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--line-2), 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
 /* Inputs */
 .field {
   display: grid;
@@ -507,16 +548,253 @@ code,
   }
 }
 
-/* Logo, shared by the landing page and the app. Pink from the Figma mark (Frame 1). */
+/* Logo, shared by the landing page and the app. Three greens for the three
+   faces of the folded sun; the same on both grounds. */
 :root {
-  --logo-mark: #f0357e;
+  --logo-mark: #00b97c;
+  --logo-shade: #00835f;
+  --logo-light: #0cdda0;
+}
+
+:root {
   --font-brand: "Satoshi", var(--font-sans), system-ui, sans-serif;
+}
+
+/* Logo swap. html[data-logo] picks the logo (sun is the default; the nav
+   picker sets it and a head script restores it before paint). Every mark
+   draws both logos on top of each other; the box eases to the new logo's
+   width while the old one turns away and the new one turns in.
+   --mh is the sun mark's height; the fold and the burst stand 1.3x taller. */
+@property --mk-w {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1.7471;
+}
+
+@property --mk-h {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.mark-swap {
+  --mk-w: 1.7471; /* 42 / 24.04 */
+  --mk-h: 1;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  width: calc(var(--mh, 26px) * var(--mk-w));
+  height: calc(var(--mh, 26px) * var(--mk-h));
+  transition:
+    --mk-w 0.5s cubic-bezier(0.23, 1, 0.32, 1),
+    --mk-h 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-logo="fold"] .mark-swap {
+  --mk-w: 1.3915; /* 1.3 x 228 / 213 */
+  --mk-h: 1.3;
+}
+
+:root[data-logo="burst"] .mark-swap {
+  --mk-w: 1.3; /* square, 1.3 x */
+  --mk-h: 1.3;
+}
+
+.mark-v {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  overflow: visible;
+  /* Coming in: a beat after the old one leaves, eased out. */
+  transition:
+    opacity 0.3s ease 0.08s,
+    scale 0.55s cubic-bezier(0.23, 1, 0.32, 1) 0.06s,
+    rotate 0.55s cubic-bezier(0.23, 1, 0.32, 1) 0.06s,
+    filter 0.35s ease 0.08s;
+}
+
+.mark-sun {
+  width: calc(var(--mh, 26px) * 1.7471);
+  height: var(--mh, 26px);
+}
+
+.mark-fold {
+  width: calc(var(--mh, 26px) * 1.3915);
+  height: calc(var(--mh, 26px) * 1.3);
+}
+
+.mark-burst {
+  width: calc(var(--mh, 26px) * 1.3);
+  height: calc(var(--mh, 26px) * 1.3);
+}
+
+/* The logos not in use. They sit on one wheel in menu order (1, 2, 3):
+   those before the chosen one wait turned left, those after it turned
+   right, so moving down the menu turns the wheel left and back up turns
+   it right. */
+:root[data-logo="fold"] .mark-sun,
+:root[data-logo="burst"] .mark-sun,
+:root:not([data-logo="fold"]) .mark-fold,
+:root:not([data-logo="burst"]) .mark-burst {
+  opacity: 0;
+  scale: 0.4;
+  filter: blur(3px);
+  pointer-events: none;
+  /* Going out: quick, no delay. */
+  transition:
+    opacity 0.18s ease,
+    scale 0.22s ease-in,
+    rotate 0.22s ease-in,
+    filter 0.18s ease;
+}
+
+/* After the chosen logo: turned right. */
+:root:not([data-logo="fold"]) .mark-fold,
+:root:not([data-logo="burst"]) .mark-burst {
+  rotate: 70deg;
+}
+
+/* Before the chosen logo: turned left. */
+:root[data-logo="fold"] .mark-sun,
+:root[data-logo="burst"] .mark-sun,
+:root[data-logo="burst"] .mark-fold {
+  rotate: -70deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark-swap,
+  .mark-v,
+  :root[data-logo="fold"] .mark-sun,
+  :root[data-logo="burst"] .mark-sun,
+  :root:not([data-logo="fold"]) .mark-fold,
+  :root:not([data-logo="burst"]) .mark-burst,
+  :root[data-logo="burst"] .mark-fold {
+    transition: opacity 0.2s ease;
+    scale: 1;
+    rotate: 0deg;
+    filter: none;
+  }
 }
 
 .lockup {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Logo picker: a small pill beside the wordmark, as on tailwindcss.com. */
+.lp-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.lg {
+  position: relative;
+  display: flex;
+}
+
+.lg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-2);
+  font: 500 12px/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lg-pill:hover,
+.lg-pill[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  color: var(--text);
+}
+
+.lg-pill:focus-visible,
+.lg-item:focus-visible {
+  outline: 2px solid var(--brand, #1f9e83);
+  outline-offset: 2px;
+}
+
+.lg-pill svg {
+  transition: rotate 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lg-pill[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.lg-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 60;
+  display: grid;
+  gap: 2px;
+  min-width: 196px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface, var(--bg));
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.35);
+  transform-origin: top left;
+  transition:
+    opacity 0.16s ease,
+    scale 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .lg-menu {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.lg-item {
+  display: grid;
+  grid-template-columns: 40px 1fr 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px 8px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  font: 500 14px/16px var(--font-sans), system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lg-item:hover,
+.lg-item:focus-visible {
+  background: var(--surface-2, color-mix(in srgb, var(--text) 6%, transparent));
+  color: var(--text);
+}
+
+.lg-item[aria-checked="true"] {
+  color: var(--text);
+}
+
+.lg-thumb {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.lg-check {
+  color: var(--brand, #1f9e83);
 }
 
 .lockup-word {

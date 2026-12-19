@@ -1,0 +1,968 @@
+/* ==========================================================================
+   New batch flow: Batch (nb-), Compare (cp-), Confirm (cf-).
+   Built on the app kit (app.css) and the landing classes. Only what these
+   three screens need sits here. Same rules: grey does the work, green for
+   the main action, the pick and links; status colour only beside a word.
+   ========================================================================== */
+
+/* ---------- Shared: main column blocks next to a sticky summary ---------- */
+
+.nb-body {
+  padding-top: 0;
+}
+
+.nb-main {
+  min-width: 0;
+}
+
+.nb-block {
+  padding: 32px 0;
+}
+
+/* Hairline across the column only, so it never runs under the summary. */
+.nb-block + .nb-block {
+  border-top: 1px solid var(--line);
+}
+
+.nb-body .ap-side {
+  padding-top: 32px;
+}
+
+.nb-go {
+  width: 100%;
+}
+
+/* Icon-led label: a key in a list, a field label, a small note. */
+.nb-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nb-k > .ap-ic {
+  color: var(--text-3);
+}
+
+/* A text link with an icon in front. */
+.nb-ilink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ap-alert > .ap-ic {
+  margin-top: 2px;
+}
+
+/* ---------- Batch file: nothing picked yet ---------- */
+
+.nb-drop {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 20px 12px 8px;
+  border: 1px dashed var(--line-3);
+  border-radius: 12px;
+  background: var(--surface);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.nb-drop.is-over {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+
+.nb-drop-art {
+  width: 112px;
+  margin: -8px 0;
+  transition: transform 0.3s var(--lp-ease);
+}
+
+.nb-drop.is-over .nb-drop-art {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.nb-drop-title {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.nb-drop-copy .ap-note {
+  margin-top: 2px;
+}
+
+.nb-alts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-alts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.nb-alts li > .nb-k {
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.nb-alts li > .nb-k > .ap-ic {
+  margin-top: 3px;
+}
+
+.nb-alts li > .nb-k > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nb-alt-title {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.nb-alts .lp-btn {
+  flex: none;
+}
+
+/* ---------- Batch file: picked ---------- */
+
+.nb-file-wrap {
+  gap: 20px;
+}
+
+.nb-file {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.nb-file-art {
+  flex: none;
+  width: 64px;
+  margin: -6px -2px;
+}
+
+.nb-file-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  justify-items: start;
+}
+
+.nb-file-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.nb-file-text .ap-copy {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+
+/* A status word with its dot: colour never travels alone. */
+.nb-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nb-state.is-ok {
+  color: var(--green);
+}
+
+.nb-state.is-bad {
+  color: var(--red);
+}
+
+.nb-issues ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-issues > ul {
+  margin: 0;
+}
+
+.nb-issues li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.nb-issues .ap-id {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.nb-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nb-ctx {
+  display: grid;
+  gap: 8px;
+}
+
+.nb-ctx-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.nb-ctx-v {
+  font-size: 14px;
+}
+
+.nb-ctx .ap-meter.is-over > span {
+  background: var(--red);
+}
+
+/* Sample rows in the dark console. */
+.nb-preview-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  list-style: none;
+}
+
+.nb-preview-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.nb-pv-id {
+  color: #58d5ba;
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.nb-pv-max {
+  grid-row: 1;
+  grid-column: 2;
+  color: var(--ink-3);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-align: right;
+}
+
+.nb-pv-prompt {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+}
+
+/* ---------- Single request editor ---------- */
+
+.nb-editor {
+  gap: 16px;
+}
+
+.nb-textarea {
+  font: inherit;
+  height: auto;
+  min-height: 120px;
+  padding: 10px 12px;
+  line-height: 22px;
+  resize: vertical;
+}
+
+.nb-max {
+  max-width: 200px;
+}
+
+/* ---------- Model ---------- */
+
+.nb-model {
+  display: grid;
+  gap: 16px;
+}
+
+.nb-model .field {
+  max-width: 420px;
+}
+
+.nb-model select.input {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+
+/* Two columns of key/value rows on wide screens. */
+.nb-kv2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+
+.nb-kv2 > div:last-child,
+.nb-kv2 > div:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+
+/* ---------- Deadline and budget ---------- */
+
+.nb-seg {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+}
+
+.nb-seg button {
+  min-width: 56px;
+}
+
+.nb-seg button:disabled {
+  color: var(--text-3);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nb-money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.nb-money-in {
+  flex: 0 1 240px;
+}
+
+.nb-money-side {
+  display: grid;
+  gap: 2px;
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+
+.nb-money-est {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--text-2);
+}
+
+.nb-money-est .num {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.nb-money-est.is-none {
+  color: var(--text-3);
+}
+
+/* ---------- Who can run it ---------- */
+
+.nb-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.nb-checks .ap-check {
+  min-height: 40px;
+  padding: 8px 0;
+}
+
+.nb-switch {
+  padding: 0;
+}
+
+.nb-switch > span {
+  display: grid;
+  gap: 2px;
+}
+
+.nb-switch-title {
+  font-weight: 500;
+}
+
+/* ---------- Summary box ---------- */
+
+.nb-sum {
+  display: grid;
+  gap: 16px;
+}
+
+.nb-sum .ap-box-head {
+  margin-bottom: 0;
+}
+
+.nb-todo {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-todo li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nb-todo li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--line-3);
+  border-radius: 50%;
+}
+
+
+/* ==========================================================================
+   Compare: six windows side by side, then why the others do not fit.
+   ========================================================================== */
+
+.cp-quote {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--text-2);
+}
+
+.cp-quote .ap-id,
+.cp-quote-left {
+  color: var(--text);
+}
+
+.cp-quote-state.is-warn {
+  color: var(--amber);
+  font-weight: 500;
+}
+
+
+.cp-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp-k.is-bookable .dot {
+  color: var(--green);
+}
+
+.cp-k.is-estimate .dot {
+  color: var(--amber);
+}
+
+.cp-k.is-unavailable .dot {
+  color: var(--text-3);
+}
+
+.cp-k.is-over .dot,
+.cp-win.is-over .cp-state .dot {
+  color: var(--amber);
+}
+
+/* How to book: auction or a fixed price now (whitepaper §5). */
+.cp-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 16px;
+}
+
+.cp-mode .seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.cp-mode .ap-note {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .cp-mode .seg {
+    display: flex;
+    width: 100%;
+  }
+
+  .cp-mode .seg button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
+
+/* One frame, hairlines between columns (1px gaps over the line colour). */
+.cp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.cp-win {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "w"
+    "state"
+    "price"
+    "due";
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 18px 16px 16px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* The pick: green bar on top, a soft green field. */
+.cp-win::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--lp-ease);
+}
+
+.cp-win:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.cp-win.is-on,
+.cp-win.is-on:hover {
+  background: var(--brand-soft);
+}
+
+.cp-win.is-on::before {
+  transform: scaleX(1);
+}
+
+.cp-win:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  border-radius: 0;
+}
+
+.cp-win:disabled {
+  cursor: not-allowed;
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+}
+
+.cp-w {
+  grid-area: w;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+
+.cp-state {
+  grid-area: state;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.cp-win.is-bookable .cp-state .dot {
+  color: var(--green);
+}
+
+.cp-win.is-estimate .cp-state .dot {
+  color: var(--amber);
+}
+
+.cp-win.is-unavailable .cp-state .dot {
+  color: var(--text-3);
+}
+
+.cp-price {
+  grid-area: price;
+  display: grid;
+  gap: 0;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cp-price .unit {
+  font-weight: 400;
+}
+
+.cp-cap {
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.cp-price.is-none {
+  color: var(--text-3);
+  font-weight: 400;
+  font-size: 14px;
+  align-self: end;
+  padding-top: 16px;
+}
+
+.cp-due {
+  grid-area: due;
+  margin-top: 4px;
+}
+
+.cp-due .ap-meta {
+  font-size: 12.5px;
+}
+
+.cp-win:disabled .cp-w,
+.cp-win:disabled .cp-state {
+  color: var(--text-3);
+}
+
+/* Why the others do not fit. */
+.cp-why {
+  margin-top: 28px;
+}
+
+.cp-why ul {
+  margin: 12px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-why li {
+  display: grid;
+  grid-template-columns: 136px 120px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.cp-why li:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.cp-why-w {
+  font-weight: 500;
+}
+
+.cp-why .cp-k {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.cp-why-r {
+  color: var(--text-2);
+}
+
+/* The pick. */
+.cp-pick {
+  align-items: start;
+}
+
+.cp-next {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.cp-acts .lp-btn {
+  min-width: 120px;
+}
+
+/* ==========================================================================
+   Confirm
+   ========================================================================== */
+
+.cf-kv > div {
+  align-items: flex-start;
+}
+
+.cf-kv dt {
+  flex: none;
+  width: 160px;
+}
+
+.cf-kv dd {
+  min-width: 0;
+}
+
+.cf-two {
+  display: inline-grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.cf-rules dd {
+  max-width: 26rem;
+  color: var(--text);
+}
+
+.cf-bad,
+.cf-bad .num {
+  color: var(--red);
+}
+
+.cf-pay {
+  display: grid;
+  gap: 16px;
+}
+
+
+
+.cf-hold {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.cf-hold .ap-big {
+  font-size: 32px;
+  line-height: 36px;
+}
+
+.cf-ack {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13.5px;
+}
+
+/* ---------- Tablets and phones ---------- */
+
+@media (max-width: 1080px) {
+  .cp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .nb-body .ap-side {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .nb-block {
+    padding: 28px 0;
+  }
+
+  .nb-drop {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 12px 14px 14px 4px;
+  }
+
+  .nb-drop-art {
+    width: 72px;
+    margin: -4px 0;
+  }
+
+  .nb-drop > .lp-btn {
+    grid-column: 1 / -1;
+    height: 44px;
+    margin-left: 10px;
+    width: calc(100% - 10px);
+  }
+
+  .nb-alts .lp-btn {
+    height: 40px;
+  }
+
+  .nb-file {
+    flex-wrap: wrap;
+    padding: 8px 12px 12px 4px;
+  }
+
+  .nb-file-art {
+    width: 52px;
+  }
+
+  .nb-file .nb-state {
+    margin-left: 62px;
+  }
+
+  .nb-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .nb-issues li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .nb-kv2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nb-kv2 > div:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nb-seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .nb-money-in {
+    flex-basis: 100%;
+  }
+
+  .nb-money-side {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .nb-model .field {
+    max-width: none;
+  }
+
+  /* Windows become rows: window and state left, price right. */
+  .cp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cp-win {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "w price"
+      "state due";
+    gap: 2px 16px;
+    padding: 14px 16px;
+  }
+
+  .cp-w {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .cp-price {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 0;
+    align-self: center;
+    text-align: right;
+  }
+
+  .cp-price.is-none {
+    padding-top: 0;
+  }
+
+  /* A window with no route needs one line, not two. */
+  .cp-win.is-unavailable .cp-due {
+    display: none;
+  }
+
+  .cp-due {
+    margin-top: 0;
+    justify-self: end;
+    align-self: center;
+  }
+
+  .cp-why li {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  .cp-why-r {
+    grid-column: 1 / -1;
+  }
+
+  .cp-acts .lp-btn {
+    flex: 1;
+    height: 44px;
+  }
+
+  /* Long values read better under their label on a phone. */
+  .cf-kv > div,
+  .cp-kv > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cf-kv dt,
+  .cp-kv dt {
+    width: auto;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+
+  .cf-kv dd,
+  .cp-kv dd {
+    text-align: left;
+  }
+
+  .cf-two {
+    justify-items: start;
+  }
+
+  .nb-go {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-win::before,
+  .nb-drop-art {
+    transition: none;
+  }
+}

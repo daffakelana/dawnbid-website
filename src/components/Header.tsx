@@ -21,19 +21,20 @@ export function ThemeToggle() {
 
   useEffect(() => {
     const t = document.documentElement.getAttribute("data-theme");
-    setTheme(t === "light" ? "light" : "dark");
+    setTheme(t === "dark" ? "dark" : "light");
   }, []);
 
   function toggle() {
-    const next: Theme = theme === "light" ? "dark" : "light";
+    const next: Theme = theme === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     try {
-      localStorage.setItem("dawnbid-theme", next);
+      localStorage.setItem("dawnbid-theme-v2", next);
     } catch {}
     setTheme(next);
   }
 
-  const isLight = theme === "light";
+  // Light until the stored choice is read, so the icon matches the default page.
+  const isLight = theme !== "dark";
   return (
     <button
       type="button"

@@ -1,0 +1,45 @@
+/* "Open the app" as a button that looks like the link it replaced. */
+
+.lp-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lp-linkbtn:hover {
+  color: var(--text);
+}
+
+/* In the phone menu it matches the menu's link rows (.lp-menu a). */
+.lp-menu .lp-linkbtn {
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: 6px;
+  font-size: 16px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.lp-menu .lp-linkbtn:hover {
+  background: var(--surface-2);
+}
+
+.ap-signin-browse {
+  margin-right: auto;
+}
+
+.lp-foot-links .lp-linkbtn {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (max-width: 640px) {
+  .ap-signin-browse {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

@@ -30,7 +30,7 @@ function estimateTokens(text: string) {
   return Math.ceil(text.length / 4);
 }
 
-async function sha256(text: string) {
+export async function sha256(text: string) {
   const data = new TextEncoder().encode(text);
   const buf = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(buf))
@@ -63,7 +63,12 @@ export async function parseBatch(fileName: string, text: string): Promise<Parsed
   let rows = 0;
   lines.forEach((raw, i) => {
     const line = i + 1;
-    if (!raw.trim()) return;
+    // Whitepaper §3: blank records are rejected; only the newline that ends the file is fine.
+    if (!raw.trim()) {
+      if (raw === "" && i === lines.length - 1) return;
+      add(line, "Blank line. Delete it.");
+      return;
+    }
     rows++;
     if (rows > MAX_ROWS) {
       if (rows === MAX_ROWS + 1) add(line, "More than 10,000 rows. Split the file into smaller batches.");
@@ -90,6 +95,7 @@ export async function parseBatch(fileName: string, text: string): Promise<Parsed
       add(line, "Missing custom_id.");
       return;
     }
+    if (id.length > 64) add(line, "custom_id must be 1 to 64 characters.");
     if (seen.has(id)) add(line, `custom_id "${id}" is used more than once.`);
     seen.add(id);
     if (r.method !== "POST") add(line, 'method must be "POST".');
@@ -119,9 +125,13 @@ export async function parseBatch(fileName: string, text: string): Promise<Parsed
       last = content;
     }
     const maxTokens = body.max_tokens;
-    if (typeof maxTokens !== "number" || !Number.isInteger(maxTokens) || maxTokens < 1) {
-      add(line, "body.max_tokens must be a whole number of at least 1.");
+    if (typeof maxTokens !== "number" || !Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 4096) {
+      add(line, "body.max_tokens must be a whole number from 1 to 4,096.");
       return;
+    }
+    const temp = body.temperature;
+    if (temp !== undefined && (typeof temp !== "number" || temp < 0 || temp > 2)) {
+      add(line, "body.temperature must be a number from 0 to 2.");
     }
     const rowIn = estimateTokens(text) + 4 * messages.length;
     inputTokens += rowIn;

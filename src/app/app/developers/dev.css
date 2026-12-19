@@ -1,0 +1,384 @@
+/* ==========================================================================
+   Developers (/app/developers): API keys, HTTP API, MCP for agents and
+   webhooks. Built on the app kit in app.css. Prefix: dv-.
+   Code and machine output sit in .ap-ink, which stays dark in both themes.
+   ========================================================================== */
+
+.dv-jump {
+  scroll-margin-top: 80px;
+}
+
+.dv-sec {
+  scroll-margin-top: 72px;
+}
+
+/* ---------- Methods and paths ---------- */
+
+.dv-method {
+  display: inline-block;
+  min-width: 44px;
+  color: var(--text-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.dv-path {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dv-scope {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.dv-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---------- Secrets: masked, reveal, copy ---------- */
+
+.dv-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.dv-secret .ap-id {
+  overflow-wrap: anywhere;
+}
+
+.dv-reveal {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dv-reveal:hover {
+  color: var(--brand);
+}
+
+/* ---------- Code panels ---------- */
+
+.dv-ink-tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.dv-ink-tabs button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dv-ink-tabs button:hover {
+  color: var(--ink-text);
+}
+
+.dv-ink-tabs button[aria-selected="true"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-text);
+}
+
+.dv-ink-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 30px;
+  padding: 0;
+  border: 1px solid var(--ink-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dv-ink-copy:hover {
+  color: var(--ink-text);
+}
+
+.dv-ink-body {
+  max-height: 420px;
+  overflow: auto;
+}
+
+/* ---------- Status word with a dot, small sub line, numbers ---------- */
+
+.dv-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.dv-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: none;
+}
+
+.dv-state.is-bad {
+  color: var(--red);
+}
+
+.dv-state.is-bad::before {
+  background: var(--red);
+}
+
+.dv-state.is-quiet {
+  color: var(--text-3);
+}
+
+.dv-state.is-quiet::before {
+  background: var(--text-3);
+}
+
+.dv-sub {
+  display: block;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.dv-num {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Short notes led by an icon ---------- */
+
+.dv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.dv-note .ap-ic {
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+.ap-stack > .dv-note,
+.ap-sec > .dv-note:last-child {
+  margin-bottom: 0;
+}
+
+.dv-muted {
+  color: var(--text-2);
+}
+
+.dv-nowrap {
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+.dv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  min-height: 32px;
+  font-size: 14px;
+}
+
+.dv-h3-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dv-h3-icon .ap-ic {
+  color: var(--text-3);
+}
+
+.dv-chev {
+  transition: transform 0.2s var(--lp-ease);
+}
+
+.dv-chev.is-flip {
+  transform: rotate(180deg);
+}
+
+.dv-secret .ap-icon-btn .ap-ic,
+.dv-ink-copy .ap-ic {
+  margin: 0;
+}
+
+.dv-ink-head-wrap {
+  min-height: 52px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* ---------- Webhooks ---------- */
+
+.dv-events {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.dv-events .ap-check {
+  min-height: 40px;
+  padding: 8px 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.dv-deliveries td {
+  font-size: 13px;
+}
+
+.dv-retry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.dv-retry li {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dv-retry li + li::before {
+  content: "›";
+  padding: 0 10px;
+  color: var(--text-3);
+}
+
+.dv-retry .is-replay {
+  color: var(--text-2);
+}
+
+.dv-hook-url {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.dv-row-detail td {
+  padding-top: 0;
+  background: none;
+}
+
+.dv-detail {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 640px) {
+  .dv-events {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dv-events .ap-check {
+    min-height: 44px;
+  }
+
+  .dv-reveal {
+    min-height: 44px;
+  }
+
+  .dv-ink-head-wrap {
+    flex-wrap: wrap;
+  }
+
+  .ap-table.is-stack .dv-row-detail td::before {
+    content: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .dv-secret .lp-btn {
+    min-height: 44px;
+  }
+
+  .dv-secret .lp-btn.ap-icon-btn,
+  .dv-ink-copy {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .dv-ink-tabs button {
+    min-height: 44px;
+  }
+
+  .dv-link {
+    min-height: 44px;
+  }
+
+  .dv-seg-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-chev {
+    transition: none;
+  }
+}
+
+/* Phones: every control on these screens is at least 44px tall. Scoped to this route. */
+@media (max-width: 640px) {
+  .dv-root .lp-btn,
+  .dv-root .seg button,
+  .dv-root .ap-copy,
+  .dv-root button.ap-link,
+  .dv-root .dv-link {
+    min-height: 44px;
+  }
+
+  .dv-root .ap-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .dv-root .lp-btn.ap-icon-btn {
+    width: 44px;
+  }
+}

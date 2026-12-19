@@ -1,0 +1,633 @@
+/* ==========================================================================
+   Jobs (jb-), the job page track (jv-) and results (rs-).
+   Only what the app kit (app.css) does not already have.
+   ========================================================================== */
+
+/* ---------- Jobs list ---------- */
+
+.jb-facts {
+  padding: 0 0 40px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.jb-facts dd,
+.jv-facts dd {
+  font-size: 20px;
+}
+
+.jb-facts dd .num {
+  white-space: nowrap;
+}
+
+.jb-sec .ap-sec-head {
+  align-items: center;
+}
+
+.jb-filter {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.jb-filter button {
+  flex: none;
+}
+
+.jb-n {
+  margin-left: 2px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.jb-table td {
+  vertical-align: top;
+}
+
+.jb-name {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.jb-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jb-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.jb-cell.is-r {
+  align-items: flex-end;
+}
+
+.jb-sub {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.jb-meter {
+  width: 120px;
+  margin-top: 2px;
+}
+
+.jb-amt {
+  font-weight: 500;
+}
+
+.jb-table .ap-metas {
+  gap: 2px 12px;
+}
+
+.jb-cell .ap-meta {
+  color: var(--text-3);
+}
+
+/* ---------- Icon + word labels and one-line notes ---------- */
+
+.jv-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jv-k .ap-ic,
+.jv-note .ap-ic,
+.jv-state > .ap-ic,
+.jv-money-tx > .ap-ic {
+  flex: none;
+  color: var(--text-3);
+}
+
+.jv-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.jv-note .ap-ic {
+  margin-top: 3px;
+}
+
+/* ---------- Job page: head states ---------- */
+
+.jv-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.jv-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Job page: the band (where things stand + money) ---------- */
+
+.jv-band {
+  padding-bottom: 40px;
+}
+
+.jv-now-title {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+  text-wrap: balance;
+}
+
+.jv-now-title .dim {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.jv-now-text {
+  max-width: 40rem;
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.jv-now-actions {
+  margin-top: 20px;
+}
+
+.jv-facts {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 24px 20px;
+}
+
+.jv-facts dd {
+  font-size: 20px;
+}
+
+.jv-money .ap-box-head {
+  margin-bottom: 8px;
+}
+
+.jv-split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin: 4px 0 8px;
+}
+
+.jv-split span {
+  min-width: 3px;
+  border-radius: 2px;
+  transform-origin: left;
+  animation: jv-grow 0.6s var(--lp-ease) both;
+}
+
+.jv-split .is-prov,
+.jv-sw.is-prov {
+  --sw: var(--text);
+}
+
+.jv-split .is-fee,
+.jv-sw.is-fee {
+  --sw: var(--text-3);
+}
+
+.jv-split .is-back,
+.jv-sw.is-back {
+  --sw: var(--line-3);
+}
+
+.jv-split span,
+.jv-sw {
+  background: var(--sw);
+}
+
+.jv-sw {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 2px;
+}
+
+@keyframes jv-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.jv-money-note {
+  margin-top: 12px;
+}
+
+.jv-money-tx {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Job page: tabs and panel ---------- */
+
+.jv-tabs {
+  margin-bottom: 24px;
+}
+
+.jv-panel {
+  animation: jv-in 0.35s var(--lp-ease) both;
+}
+
+@keyframes jv-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- Dark console: auction clock and run log ---------- */
+
+.jv-ink .ap-ink-body {
+  padding: 20px;
+}
+
+.jv-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.jv-clock-k {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.jv-clock-v {
+  color: var(--ink-text);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jv-clock-of {
+  color: var(--ink-3);
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.jv-ink-bar {
+  height: 4px;
+  margin: 14px 0 16px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.jv-ink-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-text);
+  transform-origin: left;
+  /* A clock: it moves at a steady pace. */
+  transition: transform 0.25s linear;
+}
+
+.jv-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-log li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--ink-line);
+  color: var(--ink-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 20px;
+  animation: jv-in 0.4s var(--lp-ease) both;
+}
+
+.jv-log li.is-in,
+.jv-log li.is-note {
+  color: var(--ink-text);
+}
+
+.jv-log li.is-wait {
+  color: var(--ink-3);
+}
+
+.jv-log-t {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.jv-ink-foot {
+  margin-top: 12px;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* ---------- Bids ---------- */
+
+.jv-prov {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.jv-won {
+  font-weight: 500;
+}
+
+/* ---------- History: one hairline row per step ---------- */
+
+.jv-hist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jv-hist li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.jv-hist li:first-child {
+  padding-top: 0;
+}
+
+.jv-hist li:last-child {
+  border-bottom: 0;
+}
+
+.jv-hist-at {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.jv-hist-title {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.jv-hist-body {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.jv-hist li.is-now .jv-hist-at {
+  color: var(--text);
+}
+
+.jv-hist li.is-now .jv-hist-title::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  vertical-align: 2px;
+}
+
+.jv-hist li.is-next .jv-hist-title,
+.jv-hist li.is-next .jv-hist-body {
+  color: var(--text-3);
+}
+
+.jv-hist li.is-next .jv-hist-title {
+  font-weight: 400;
+}
+
+/* ---------- Results ---------- */
+
+.rs-file {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.rs-files td,
+.rs-fails td {
+  color: var(--text-2);
+}
+
+.rs-file-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rs-inv tr.is-strong td {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.rs-calc,
+.rs-inv tr.is-strong td.rs-calc {
+  color: var(--text-3);
+  font-weight: 400;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-inv td.r {
+  white-space: nowrap;
+}
+
+.rs-check {
+  max-width: 44rem;
+  margin-top: 16px;
+}
+
+.jv-panel .ap-alert .chip {
+  flex: none;
+}
+
+.rs-retry {
+  margin-top: 20px;
+}
+
+.rs-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Whitepaper §19: model output is untrusted, said once above the examples. */
+.rs-untrusted {
+  margin: 0 0 14px;
+}
+
+.rs-rows li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rs-row-n {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.rs-row-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rs-row-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+}
+
+.rs-row-text {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.rs-rows li.is-failed .rs-row-text {
+  color: var(--text-2);
+}
+
+.rs-more {
+  margin-top: 16px;
+}
+
+.rs-receipt {
+  max-height: min(56vh, 480px);
+  overflow: auto;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 640px) {
+  .jb-sec .ap-sec-head {
+    align-items: flex-start;
+  }
+
+  .jb-filter {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .jb-cell {
+    align-items: flex-end;
+  }
+
+  .jb-meter {
+    width: 96px;
+  }
+
+  .jb-table .ap-cell-main > :last-child {
+    overflow-wrap: anywhere;
+  }
+
+  .jv-tabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .jv-tabs button {
+    flex: 1;
+  }
+
+  .jb-filter button,
+  .jv-tabs button {
+    min-height: 44px;
+  }
+
+  .jv-band .lp-btn,
+  .jv-panel .lp-btn,
+  .jb-sec .lp-btn {
+    min-height: 44px;
+  }
+
+  .jv-now-actions .lp-btn {
+    flex: 1 1 100%;
+  }
+
+  .jv-states .ap-copy,
+  .jv-money .ap-copy,
+  .jv-hist .ap-copy {
+    min-height: 44px;
+  }
+
+  .jv-ink .ap-ink-body {
+    padding: 16px;
+  }
+
+  .jv-clock-v {
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .jv-log li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .jv-hist li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .jv-hist li:first-child {
+    padding-top: 0;
+  }
+
+  .jv-panel .ap-icon-btn {
+    width: 44px;
+  }
+
+  .jb-cell .ap-metas {
+    justify-content: flex-end;
+  }
+
+  .rs-rows li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-panel,
+  .jv-log li,
+  .jv-split span {
+    animation: none;
+  }
+}

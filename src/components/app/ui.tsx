@@ -1,29 +1,148 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatMicro } from "@/lib/store";
+import { Reveal } from "@/components/lp/Reveal";
+import { Icon, type IconName } from "./icons";
 
+export { Icon, type IconName };
+
+/*
+ * The app kit. Every screen is built from these, with the landing classes
+ * (lp-btn, seg, chip, field/input, dim, sh-tick) and app.css. See the
+ * header comment in app.css for the rules.
+ */
+
+/** Page opener: green tick on the rail, a two-tone h1, one line of context, actions. */
 export function PageHead({
-  label,
   title,
-  children,
+  dim,
+  context,
   actions,
+  children,
 }: {
-  label?: string;
-  title: string;
-  children?: ReactNode;
+  title: ReactNode;
+  dim?: ReactNode;
+  context?: ReactNode;
   actions?: ReactNode;
+  /** Older call sites pass the context line as children. */
+  children?: ReactNode;
+  /** Ignored: the app has no eyebrows. Kept so older call sites still compile. */
+  label?: string;
 }) {
+  const line = context ?? children;
+  // Page titles are plain names ("Market", not "Market."). The dim part is only for facts, like a job's size.
+  const name = typeof title === "string" ? title.replace(/\.$/, "") : title;
   return (
-    <div className="ap-head">
+    <Reveal className="ap-head" threshold={0.1}>
+      <span className="sh-tick" aria-hidden="true" />
       <div className="ap-head-copy">
-        {label && <p className="label">{label}</p>}
-        <h1 className="ap-title">{title}</h1>
-        {children && <p className="ap-lead">{children}</p>}
+        <h1 className="ap-title">
+          {name}
+          {dim && (
+            <>
+              {" "}
+              <span className="dim">{dim}</span>
+            </>
+          )}
+        </h1>
+        {line && <p className="ap-context">{line}</p>}
       </div>
       {actions && <div className="ap-head-actions">{actions}</div>}
-    </div>
+    </Reveal>
+  );
+}
+
+/** A block of a page: full-width hairline on top, a two-tone h2, an optional aside. */
+export function Section({
+  id,
+  title,
+  dim,
+  aside,
+  children,
+  className = "",
+}: {
+  id: string;
+  title: ReactNode;
+  dim?: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`ap-sec ${className}`} aria-labelledby={id}>
+      <div className="ap-sec-head">
+        <h2 id={id} className="ap-h2">
+          {typeof title === "string" ? title.replace(/\.$/, "") : title}
+          {dim && (
+            <>
+              {" "}
+              <span className="dim">{dim}</span>
+            </>
+          )}
+        </h2>
+        {aside && <div className="ap-sec-aside">{aside}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Links between the screens of one area, e.g. the provider pages. */
+export function SubNav({ label, items }: { label: string; items: { href: string; label: string; exact?: boolean }[] }) {
+  const path = usePathname();
+  return (
+    <nav className="ap-tabs" aria-label={label}>
+      {items.map((it) => {
+        const on = it.exact ? path === it.href : path === it.href || path.startsWith(`${it.href}/`);
+        return (
+          <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined}>
+            {it.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** A short fact led by an icon: <Meta icon="globe">US, EU</Meta>. Give a label when the icon alone carries meaning. */
+export function Meta({ icon, label, children, className = "" }: { icon: IconName; label?: string; children: ReactNode; className?: string }) {
+  return (
+    <span className={`ap-meta ${className}`} title={label}>
+      <Icon name={icon} size={14} />
+      {label && <span className="sr-only">{label}: </span>}
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/** Value on top, label under it. */
+export function Facts({ items, className = "" }: { items: { k: string; v: ReactNode }[]; className?: string }) {
+  return (
+    <dl className={`ap-facts ${className}`}>
+      {items.map((f) => (
+        <div key={f.k}>
+          <dt>{f.k}</dt>
+          <dd>{f.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Label left, value right, hairline rows. Mark the last row as the total if it is one. */
+export function Kv({ rows, total = false, className = "" }: { rows: { k: ReactNode; v: ReactNode }[]; total?: boolean; className?: string }) {
+  return (
+    <dl className={`ap-kv ${className}`}>
+      {rows.map((r, i) => (
+        <div key={i} className={total && i === rows.length - 1 ? "is-total" : undefined}>
+          <dt>{r.k}</dt>
+          <dd>{r.v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -48,18 +167,38 @@ export function CopyText({ value, display, label }: { value: string; display?: s
   return (
     <button
       type="button"
-      className="ap-copy mono"
+      className="ap-copy ap-id"
       onClick={() => {
-        navigator.clipboard?.writeText(value).then(() => setDone(true), () => setDone(false));
+        navigator.clipboard?.writeText(value).then(
+          () => setDone(true),
+          () => setDone(false),
+        );
       }}
       aria-label={`Copy ${label}`}
-      title={value}
+      title={`Copy ${value}`}
     >
       <span>{display ?? value}</span>
-      <span className="ap-copy-state" aria-live="polite">
-        {done ? "Copied" : "Copy"}
+      <span className={`ap-copy-state${done ? " is-done" : ""}`}>
+        <Icon name={done ? "check" : "copy"} size={14} />
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {done ? "Copied" : ""}
       </span>
     </button>
+  );
+}
+
+/** One of the landing's 3D renders, light and dark, as a still. */
+export type StillName = "coins-fund" | "coins-paid" | "coins-back" | "batch-file" | "provider-rack" | "hero-auction";
+
+export function Still({ name, alt = "", className = "" }: { name: StillName; alt?: string; className?: string }) {
+  return (
+    <span className={`ap-still ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="is-light" src={`/3d/${name}-still.webp`} width={1200} height={1200} alt={alt} loading="lazy" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="is-dark" src={`/3d/${name}-dark-still.webp`} width={1200} height={1200} alt={alt} loading="lazy" />
+    </span>
   );
 }
 
@@ -74,18 +213,12 @@ export function FlowSteps({ current, reachable }: { current: 0 | 1 | 2; reachabl
     <ol className="ap-flow" aria-label="New batch steps">
       {STEPS.map((s, i) => {
         const state = i < current ? "is-done" : i === current ? "is-active" : "";
-        const inner = (
-          <>
-            <span className="ap-flow-n mono">{String(i + 1).padStart(2, "0")}</span>
-            {s.label}
-          </>
-        );
         return (
           <li key={s.href} className={state}>
             {i !== current && i <= reachable ? (
-              <Link href={s.href}>{inner}</Link>
+              <Link href={s.href}>{s.label}</Link>
             ) : (
-              <span aria-current={i === current ? "step" : undefined}>{inner}</span>
+              <span aria-current={i === current ? "step" : undefined}>{s.label}</span>
             )}
           </li>
         );
@@ -94,12 +227,16 @@ export function FlowSteps({ current, reachable }: { current: 0 | 1 | 2; reachabl
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+/** Empty state: what is missing, why, and the one action that fills it. Optional 3D still. */
+export function Empty({ title, children, action, art }: { title: string; children: ReactNode; action?: ReactNode; art?: StillName }) {
   return (
-    <div className="ap-empty">
-      <p className="ap-empty-title">{title}</p>
-      <p className="muted">{children}</p>
-      {action && <div className="ap-empty-action">{action}</div>}
+    <div className={`ap-empty${art ? "" : " is-plain"}`}>
+      {art && <Still name={art} />}
+      <div>
+        <p className="ap-empty-title">{title}</p>
+        <p>{children}</p>
+        {action && <div className="ap-empty-action ap-actions">{action}</div>}
+      </div>
     </div>
   );
 }
@@ -128,6 +265,7 @@ export function Dialog({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -142,13 +280,13 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      aria-labelledby="dlg-title"
+      aria-labelledby={titleId}
     >
       <div className="ap-dialog-inner">
         <div className="ap-dialog-head">
-          <h2 id="dlg-title">{title}</h2>
-          <button type="button" className="btn btn-ghost icon-btn" onClick={onClose} aria-label="Close">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="lp-btn lp-btn-sm ap-icon-btn" onClick={onClose} aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
             </svg>
           </button>

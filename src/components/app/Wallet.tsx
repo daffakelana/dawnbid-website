@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  CHAIN_ID,
   CHAIN_NAME,
+  DEMO_ADDRESS,
   formatMicro,
   hex,
   short,
@@ -13,7 +13,7 @@ import {
   siweMessage,
   useAppState,
 } from "@/lib/store";
-import { Dialog } from "./ui";
+import { Dialog, Icon } from "./ui";
 
 const SESSION_MS = 8 * 60 * 60 * 1000;
 
@@ -21,14 +21,18 @@ export function SignInDialog({
   open,
   onClose,
   onDone,
+  browseHref,
 }: {
   open: boolean;
   onClose: () => void;
   onDone?: () => void;
+  /** Adds "Browse without signing in", for entry points outside the app (the landing). */
+  browseHref?: string;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title="Sign in with Ethereum">
+    <Dialog open={open} onClose={onClose} title="Sign in">
       <SignInBody
+        browseHref={browseHref}
         onCancel={onClose}
         onSigned={() => {
           onClose();
@@ -39,7 +43,7 @@ export function SignInDialog({
   );
 }
 
-function SignInBody({ onCancel, onSigned }: { onCancel: () => void; onSigned: () => void }) {
+function SignInBody({ onCancel, onSigned, browseHref }: { onCancel: () => void; onSigned: () => void; browseHref?: string }) {
   // A fresh nonce each time the dialog opens; it is used once.
   const [msg] = useState(() => {
     const nonce = hex(8);
@@ -60,31 +64,29 @@ function SignInBody({ onCancel, onSigned }: { onCancel: () => void; onSigned: ()
 
   return (
     <div className="ap-stack">
-      <p className="muted small">
-        Your wallet asks you to sign this message. Signing proves you own the address. It does not
-        move funds or give DawnBid permission to spend.
-      </p>
-      <pre className="ap-siwe mono" tabIndex={0} aria-label="Message to sign">
-        {msg.text}
-      </pre>
-      <dl className="ap-kv small">
-        <div>
-          <dt>Network</dt>
-          <dd>
-            {CHAIN_NAME} <span className="mono muted">({CHAIN_ID})</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Session ends</dt>
-          <dd>{new Date(msg.expiresAt).toLocaleString("en-US")}</dd>
-        </div>
-      </dl>
-      <p className="ap-demo-note small">Prototype: no wallet extension is used. The signature is simulated.</p>
-      <div className="ap-actions">
-        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn-primary" onClick={sign} disabled={busy}>
+      <div className="ap-signin-who">
+        <p>
+          <span className="ap-id">{short(DEMO_ADDRESS)}</span> on {CHAIN_NAME}
+        </p>
+        <p className="ap-note">Lasts {SESSION_MS / 3_600_000} h. Demo only, moves no funds.</p>
+      </div>
+      <details className="ap-siwe-more">
+        <summary>Show message</summary>
+        <pre className="ap-siwe" tabIndex={0} aria-label="Message to sign">
+          {msg.text}
+        </pre>
+      </details>
+      <div className="ap-actions is-end">
+        {browseHref ? (
+          <Link href={browseHref} className="ap-link ap-signin-browse" onClick={onCancel}>
+            Browse without signing in
+          </Link>
+        ) : (
+          <button type="button" className="lp-btn" onClick={onCancel} disabled={busy}>
+            Cancel
+          </button>
+        )}
+        <button type="button" className="lp-btn lp-btn-primary" onClick={sign} disabled={busy}>
           {busy ? "Waiting for signature" : "Sign message"}
         </button>
       </div>
@@ -123,7 +125,7 @@ export function WalletButton() {
   if (!s.session) {
     return (
       <>
-        <button type="button" className="btn btn-primary" onClick={() => setSigning(true)}>
+        <button type="button" className="lp-btn lp-btn-sm lp-btn-primary ap-signin" onClick={() => setSigning(true)}>
           Sign in
         </button>
         <SignInDialog open={signing} onClose={() => setSigning(false)} />
@@ -142,25 +144,24 @@ export function WalletButton() {
       <button
         ref={btnRef}
         type="button"
-        className="ap-wallet-btn"
+        className="lp-btn lp-btn-sm ap-wallet-btn"
         aria-expanded={menu}
         aria-controls="wallet-menu"
         onClick={() => setMenu((m) => !m)}
       >
-        <span className="ap-avatar" aria-hidden="true" />
-        <span className="ap-wallet-text">
-          <span className="mono">{short(s.session.address)}</span>
-          <span className="ap-wallet-bal num">{formatMicro(s.usdg)} USDG</span>
-        </span>
+        <Icon name="wallet" size={14} />
+        <span className="ap-id">{short(s.session.address)}</span>
+        <span className="ap-wallet-bal num">{formatMicro(s.usdg)} USDG</span>
       </button>
       {menu && (
         <div id="wallet-menu" className="ap-menu">
           <div className="ap-menu-head">
-            <span className="label">Signed in</span>
-            <span className="mono small">{short(s.session.address, 10, 6)}</span>
+            <span className="ap-label">{CHAIN_NAME}</span>
+            <span className="ap-id">{short(s.session.address, 10, 6)}</span>
           </div>
           <Link href="/app/wallet" className="ap-menu-item" onClick={() => setMenu(false)}>
-            Wallet and history
+            <Icon name="wallet" size={14} />
+            Wallet
           </Link>
           <button
             type="button"
@@ -170,6 +171,7 @@ export function WalletButton() {
               signOut();
             }}
           >
+            <Icon name="arrowUpRight" size={14} />
             Sign out
           </button>
         </div>

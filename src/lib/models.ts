@@ -16,6 +16,7 @@ export type Model = {
   onTime30d: number; // percent delivered inside the window
   windows: WindowH[]; // windows with at least one ready route
   rateAgeMin: number; // minutes since the rate was last confirmed
+  outTps: number; // conservative output tokens per second for one ready deployment
 };
 
 export const STALE_AFTER_MIN = 60;
@@ -30,11 +31,12 @@ export const MODELS: Model[] = [
     rateIn: 500_000,
     rateOut: 1_000_000,
     regions: ["US", "EU", "APAC"],
-    providersReady: 9,
+    providersReady: 6,
     tasks30d: 412,
     onTime30d: 98.6,
     windows: [1, 6, 12, 24, 48, 72],
     rateAgeMin: 4,
+    outTps: 2_400,
   },
   {
     id: "qwen2.5-7b",
@@ -45,11 +47,12 @@ export const MODELS: Model[] = [
     rateIn: 420_000,
     rateOut: 900_000,
     regions: ["US", "APAC"],
-    providersReady: 6,
+    providersReady: 4,
     tasks30d: 288,
     onTime30d: 97.9,
     windows: [1, 6, 12, 24, 48, 72],
     rateAgeMin: 11,
+    outTps: 2_600,
   },
   {
     id: "mistral-small",
@@ -60,11 +63,12 @@ export const MODELS: Model[] = [
     rateIn: 900_000,
     rateOut: 1_800_000,
     regions: ["EU"],
-    providersReady: 3,
+    providersReady: 2,
     tasks30d: 154,
     onTime30d: 96.1,
     windows: [6, 12, 24, 48, 72],
     rateAgeMin: 23,
+    outTps: 900,
   },
   {
     id: "llama-3.3-70b",
@@ -75,11 +79,12 @@ export const MODELS: Model[] = [
     rateIn: 2_100_000,
     rateOut: 3_400_000,
     regions: ["US", "EU"],
-    providersReady: 4,
+    providersReady: 3,
     tasks30d: 131,
     onTime30d: 95.4,
     windows: [12, 24, 48, 72],
     rateAgeMin: 7,
+    outTps: 420,
   },
   {
     id: "qwen2.5-32b",
@@ -95,6 +100,7 @@ export const MODELS: Model[] = [
     onTime30d: 100,
     windows: [24, 48, 72],
     rateAgeMin: 38,
+    outTps: 700,
   },
   {
     id: "gemma-2-9b",
@@ -110,6 +116,7 @@ export const MODELS: Model[] = [
     onTime30d: 94.7,
     windows: [6, 12, 24],
     rateAgeMin: 140,
+    outTps: 2_000,
   },
 ];
 
@@ -122,6 +129,14 @@ export const WINDOW_FACTOR: Record<WindowH, number> = {
   48: 0.66,
   72: 0.62,
 };
+
+/**
+ * Conservative run time in whole minutes for one deployment: prompt tokens read at ten
+ * times the output speed, every row writing up to its max_tokens (whitepaper §5).
+ */
+export function runMinutes(m: Model, inputTokens: number, maxOutput: number) {
+  return Math.max(1, Math.ceil((inputTokens / (m.outTps * 10) + maxOutput / m.outTps) / 60));
+}
 
 export function getModel(id: string | undefined) {
   return MODELS.find((m) => m.id === id);

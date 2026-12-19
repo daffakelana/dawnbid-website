@@ -1,0 +1,689 @@
+/* ==========================================================================
+   Provider area (/app/provider/*) and the public provider record
+   (/app/providers/[id]). Built on the app kit in app.css; this file only
+   adds the pieces the supplier screens need. Prefix: pd-.
+   Same rules as the kit: grey does the work, colour only with a word,
+   rows instead of cards, transform and opacity motion only.
+   ========================================================================== */
+
+/* ---------- Needs attention: one row per thing to act on ---------- */
+
+.pd-attn {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.pd-attn > li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pd-attn-what {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.pd-attn-why {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pd-attn-act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pd-calm {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+/* ---------- Status word with a dot (colour only next to its word) ---------- */
+
+.pd-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.pd-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-3);
+  flex: none;
+}
+
+.pd-state.is-warn {
+  color: var(--amber);
+}
+
+.pd-state.is-warn::before {
+  background: var(--amber);
+}
+
+.pd-state.is-bad {
+  color: var(--red);
+}
+
+.pd-state.is-bad::before {
+  background: var(--red);
+}
+
+.pd-state.is-win {
+  color: var(--brand);
+}
+
+.pd-state.is-win::before {
+  background: var(--brand);
+}
+
+.pd-state.is-quiet {
+  color: var(--text-3);
+}
+
+/* ---------- Progress and clocks inside rows ---------- */
+
+.pd-prog {
+  display: grid;
+  gap: 6px;
+  min-width: 140px;
+}
+
+.pd-prog-nums {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pd-prog-nums .ap-ic,
+.pd-note .ap-ic,
+.pd-h-icon .ap-ic {
+  color: var(--text-3);
+}
+
+/* ---------- Short notes led by an icon ---------- */
+
+.pd-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pd-note .ap-ic {
+  margin-top: 2px;
+}
+
+.pd-metas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+}
+
+.pd-sub.pd-metas,
+.pd-effect-head.pd-metas {
+  display: flex;
+}
+
+.pd-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+
+.pd-rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.pd-rank li + li::before {
+  content: "›";
+  padding: 0 8px;
+  color: var(--text-3);
+}
+
+.pd-ink-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pd-h-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pd-secret .ap-icon-btn .ap-ic {
+  margin: 0;
+}
+
+.pd-clock {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-sub {
+  display: block;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pd-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pd-num .unit {
+  margin-left: 4px;
+}
+
+/* ---------- Bond: one bar split into free, locked and pending ---------- */
+
+.pd-split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--surface-3);
+}
+
+.pd-split > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  transform-origin: left;
+  transition: flex-grow 0.5s var(--lp-ease);
+}
+
+.pd-split .is-free {
+  background: var(--text);
+}
+
+.pd-split .is-locked {
+  background: var(--text-3);
+}
+
+.pd-split .is-pending {
+  background: var(--amber);
+}
+
+.pd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.pd-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pd-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.pd-legend .is-free {
+  background: var(--text);
+}
+
+.pd-legend .is-locked {
+  background: var(--text-3);
+}
+
+.pd-legend .is-pending {
+  background: var(--amber);
+}
+
+/* ---------- Setup steps: words with their state, no numbers ---------- */
+
+.pd-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-steps li {
+  display: flex;
+  align-items: flex-start;
+}
+
+.pd-steps li + li::before {
+  content: "›";
+  padding: 0 10px;
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pd-step {
+  display: grid;
+  gap: 2px;
+}
+
+.pd-step-name {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.pd-step-word {
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pd-steps .is-now .pd-step-name {
+  color: var(--text);
+}
+
+.pd-steps .is-now .pd-step-word {
+  color: var(--text);
+}
+
+.pd-steps .is-wait .pd-step-word {
+  color: var(--amber);
+}
+
+.pd-steps .is-todo .pd-step-name {
+  color: var(--text-3);
+}
+
+/* A pool and its steps, as one row. */
+.pd-pools {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.pd-pools > li {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pd-pools > li.is-open {
+  background: none;
+}
+
+.pd-pool-name {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+/* The working panel of the step a pool is on. */
+.pd-panel {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+/* ---------- Forms with their effect beside them ---------- */
+
+.pd-fx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.pd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pd-grid .is-wide {
+  grid-column: 1 / -1;
+}
+
+.pd-effect {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.pd-effect .ap-kv > div {
+  padding: 8px 0;
+}
+
+.pd-effect-head {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pd-verdict {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pd-verdict li {
+  color: var(--text-2);
+}
+
+.pd-verdict code {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* Multi-select toggles that look like the segmented control. */
+.pd-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pd-toggles button {
+  min-height: 36px;
+  min-width: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pd-toggles button:hover {
+  color: var(--text);
+  border-color: var(--line-3);
+}
+
+.pd-toggles button[aria-checked="true"] {
+  background: var(--surface-3);
+  border-color: var(--line-3);
+  color: var(--text);
+}
+
+.pd-toggles button[aria-checked="true"]::before {
+  content: "✓ ";
+}
+
+.pd-select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 50%,
+    calc(100% - 13px) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.pd-two-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ---------- Receipts and console bits ---------- */
+
+.pd-receipt {
+  display: grid;
+  gap: 4px;
+}
+
+.pd-receipt div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pd-receipt dt {
+  color: var(--ink-3);
+}
+
+.pd-receipt dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.pd-ink-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pd-ink-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ink-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pd-ink-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pd-ink-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+}
+
+.pd-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.pd-secret .ap-id {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Overview side column ---------- */
+
+.pd-side-art {
+  width: 200px;
+  margin: -24px auto -8px;
+}
+
+.pd-side-art .ap-still {
+  width: 100%;
+}
+
+/* ---------- Public record ---------- */
+
+.pd-rec-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Phones and tablets ---------- */
+
+@media (max-width: 960px) {
+  .pd-fx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-pools > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pd-pools > li > .pd-steps {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .pd-attn > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .pd-attn-act {
+    justify-content: flex-start;
+  }
+
+  .pd-attn-act .lp-btn,
+  .pd-toggles button {
+    min-height: 44px;
+  }
+
+  .pd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-pools > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-pools > li > .pd-steps {
+    grid-row: auto;
+  }
+
+  .pd-steps li + li::before {
+    padding: 0 6px;
+  }
+
+  .pd-prog {
+    min-width: 0;
+    width: 60%;
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-split > span {
+    transition: none;
+  }
+}
+
+/* Effect panel values never break inside a figure. */
+.pd-effect .ap-kv dd {
+  white-space: nowrap;
+}
+
+.ap-dialog .pd-fx {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  .ap-dialog .pd-fx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-secret .lp-btn {
+    min-height: 44px;
+  }
+
+  .pd-secret .lp-btn.ap-icon-btn,
+  .pd-ink-icon {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 961px) {
+  .pd-row-acts {
+    flex-wrap: nowrap;
+  }
+
+  .pd-fx > .pd-effect {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+/* Phones: every control on these screens is at least 44px tall. Scoped to this route. */
+@media (max-width: 640px) {
+  .pd-root .lp-btn,
+  .pd-root .seg button,
+  .pd-root .ap-copy,
+  .pd-root button.ap-link,
+  .pd-root .pd-link {
+    min-height: 44px;
+  }
+
+  .pd-root .ap-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .pd-root .lp-btn.ap-icon-btn {
+    width: 44px;
+  }
+}

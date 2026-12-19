@@ -1,0 +1,939 @@
+/* Design system page (/design-system). It sits in the landing frame (rails,
+   nav, footer, type scale from landing.css) and adds its own parts, all
+   prefixed ds-. The link preview has its own page: link-preview/.
+   Layout reasoning: docs/analisis-design-system.md. */
+
+/* A block that forces its own theme: [data-theme] resets the tokens, this
+   paints them. */
+.ds-t {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Inside .lp, --font-brand points at Inter; the wordmark keeps Satoshi. */
+.ds .lockup-word,
+.ds-f-brand {
+  font-family: "Satoshi", var(--font-sans), system-ui, sans-serif;
+}
+
+.ds-f-serif {
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "P052", serif;
+  font-weight: 400;
+}
+
+.ds-f-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+/* ---------- Opening ---------- */
+.ds-open {
+  padding: clamp(56px, 8vw, 104px) 0 clamp(56px, 7vw, 88px);
+}
+
+.ds-open-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+  gap: 24px clamp(32px, 6vw, 96px);
+  align-items: end;
+}
+
+/* landing.css places .lp-title and .lp-context in named hero areas; not here. */
+.ds-open .lp-title,
+.ds-open .lp-context {
+  grid-area: auto;
+}
+
+.ds-open .lp-title {
+  font-size: clamp(52px, 7vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.ds-open-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+/* ---------- Stages: an asset on its ground, a bar underneath ---------- */
+.ds-stage {
+  margin: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.ds-stage-art {
+  display: grid;
+  place-items: center;
+  min-height: 208px;
+  padding: 32px;
+}
+
+.ds-stage-art .lockup {
+  gap: 11px;
+}
+
+.ds-stage-art .lockup-word {
+  font-size: 38px;
+}
+
+.ds-stage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ds-dl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-2);
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.ds-dl:hover {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+
+.ds-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* ---------- Tabs: one section at a time, in a row under the nav ---------- */
+/* Where the bar starts; a tab change scrolls back here once the bar is stuck. */
+.ds-tabs-top {
+  display: block;
+}
+
+.ds-tabs-bar {
+  position: sticky;
+  top: 60px; /* the nav */
+  z-index: 30;
+  margin: 0 calc(-1 * var(--lp-pad));
+  padding: 0 var(--lp-pad);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+
+/* Reaches 1px into the border, so the chosen tab's underline sits on it. */
+.ds-tabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ds-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-tab {
+  position: relative;
+  flex: none;
+  padding: 16px 0 14px;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.ds-tab:hover {
+  color: var(--text-2);
+}
+
+.ds-tab[aria-selected="true"] {
+  color: var(--text);
+}
+
+.ds-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--text);
+}
+
+.ds-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+.ds-panel {
+  padding: clamp(40px, 5vw, 56px) 0 clamp(96px, 11vw, 150px);
+}
+
+/* A link to #banners lands just under the nav and the tabs. */
+.ds-sec {
+  scroll-margin-top: 140px;
+}
+
+.ds-sec-head {
+  margin-bottom: 32px;
+}
+
+.ds-sec-head .lp-h2 {
+  max-width: 36rem;
+}
+
+.ds-sub {
+  margin-top: 56px;
+}
+
+.ds-sub-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ds-h3 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.ds-size {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.ds-cap {
+  color: var(--text-3);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- Logo ---------- */
+/* The app icon tile, as in the icon files: off-white or near-black, corners at 22%. */
+.ds-icon {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 22%;
+  background: var(--ds-tile);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+/* Set on the stage itself, so the page's own theme further up never wins. */
+.ds-t[data-theme="light"] {
+  --ds-tile: #fcfcfc;
+}
+
+.ds-t[data-theme="dark"] {
+  --ds-tile: #111;
+}
+
+/* One colour: every face takes the ink of its ground. */
+.ds-mono .mark-swap {
+  --logo-shade: currentColor;
+  --logo-mark: currentColor;
+  --logo-light: currentColor;
+}
+
+/* The files are drawn from Logo 1. With another logo picked, there is nothing to download yet. */
+:root[data-logo="fold"] .ds-logos .ds-dl,
+:root[data-logo="burst"] .ds-logos .ds-dl {
+  display: none;
+}
+
+/* ---------- Colour ---------- */
+.ds-layers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ds-layer {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+}
+
+.ds-layer-k,
+.ds-layer-well .mono {
+  color: var(--text-3);
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+.ds-layer-card {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ds-layer-t {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.ds-layer-s {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ds-layer-well {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  font-size: 14px;
+}
+
+.ds-layer-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--brand-btn);
+  color: var(--on-brand);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ds-tokens {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-tokens th,
+.ds-tokens td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ds-tokens thead th,
+.ds-scale thead th {
+  padding-top: 0;
+  color: var(--text-3);
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.ds-tokens tbody th {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.ds-tokens code {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ds-use {
+  color: var(--text-2);
+}
+
+.ds-tv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-sw {
+  display: inline-grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.ds-sw-fill,
+.ds-sw-aa {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.ds-sw-aa {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ds-copy {
+  position: relative;
+  margin: -2px -5px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text-2);
+  font-family: var(--font-mono), monospace;
+  font-size: 12.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.ds-copy:hover {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.ds-copy.is-empty {
+  display: inline-block;
+  width: 64px;
+  height: 12px;
+  margin: 0;
+  padding: 0;
+  background: var(--surface-3);
+  border-radius: 3px;
+}
+
+.ds-copy-done:not(:empty) {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--inverse);
+  color: var(--on-inverse);
+  font-family: var(--font-sans), sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.ds-ratio {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ds-ratio.is-low {
+  color: var(--amber);
+}
+
+.ds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ds-share {
+  display: flex;
+  gap: 3px;
+  height: 64px;
+}
+
+.ds-share-seg {
+  min-width: 6px;
+  border-radius: 6px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.ds-share-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ds-share-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-share-legend .num {
+  color: var(--text-3);
+}
+
+.ds-share-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+
+/* ---------- Type ---------- */
+.ds-fams {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+}
+
+.ds-fam {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.ds-fam-aa {
+  margin-bottom: 24px;
+  font-size: 72px;
+  line-height: 1;
+}
+
+.ds-fam-name {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+}
+
+.ds-fam-name.ds-f-serif {
+  font-size: 19px;
+}
+
+.ds-fam-name.ds-f-mono {
+  font-size: 15px;
+}
+
+.ds-fam-name.ds-f-brand {
+  font-weight: 700;
+}
+
+.ds-fam-role {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.ds-fam-src {
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ds-scale {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ds-scale th,
+.ds-scale td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ds-scale tbody th {
+  width: 9.5rem;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.ds-scale td.mono {
+  width: 1%;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ---------- Banners ---------- */
+.ds-banners {
+  display: grid;
+  gap: 16px;
+}
+
+.ds-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+}
+
+.ds-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+/* ---------- Motion ---------- */
+.ds-mo {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ds-mo-curve {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ds-mo-curve path {
+  fill: none;
+}
+
+.ds-mo-axis {
+  stroke: var(--line-3);
+  stroke-width: 1.5;
+}
+
+.ds-mo-lin {
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+}
+
+.ds-mo-handle {
+  stroke: var(--line-3);
+  stroke-width: 1.25;
+}
+
+.ds-mo-ease {
+  stroke: var(--brand);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ds-mo-pt {
+  fill: var(--bg);
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+
+.ds-mo-side {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+}
+
+.ds-mo-row {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.ds-mo-k {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.ds-mo-k code {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ds-mo-track {
+  container-type: inline-size;
+  height: 18px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ds-mo-dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.ds-mo-row:first-child .ds-mo-dot {
+  background: var(--brand);
+}
+
+.ds-mo.is-run .ds-mo-dot {
+  transform: translateX(calc(100cqw - 14px));
+  transition-property: transform;
+  transition-duration: 500ms;
+}
+
+.ds-dur {
+  margin-top: 16px;
+}
+
+/* ---------- Components ---------- */
+.ds-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+}
+
+.ds-cell {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 16px 20px;
+  background: var(--bg);
+}
+
+.ds-cell-art {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 128px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ds-cell-k {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+
+.ds-cell-d {
+  color: var(--text-2);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.ds-field {
+  width: 100%;
+  max-width: 220px;
+}
+
+.ds-input {
+  position: relative;
+}
+
+.ds-input .input {
+  padding-right: 60px;
+}
+
+.ds-input .unit {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.ds-cell-head {
+  justify-content: flex-start;
+  padding-left: 32px;
+}
+
+.ds-cell-head p {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.ds-tick {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 2px;
+  height: 26px;
+  margin-top: -13px;
+  border-radius: 1px;
+  background: var(--brand);
+}
+
+.ds-cell .lp-more {
+  margin-top: 0;
+}
+
+.lp-foot-links a[aria-current="page"] {
+  color: var(--text);
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 960px) {
+  .ds-tabs {
+    gap: 22px;
+  }
+
+  .ds-tab {
+    font-size: 15px;
+  }
+
+  .ds-mo {
+    gap: 28px;
+  }
+}
+
+@media (max-width: 720px) {
+  .ds-open-copy {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-pairs,
+  .ds-layers,
+  .ds-fams {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-cells {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-mo {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .ds-mo-curve {
+    max-width: 180px;
+  }
+
+  /* Tables turn into stacked rows. */
+  .ds-tokens thead,
+  .ds-scale thead {
+    display: none;
+  }
+
+  .ds-tokens,
+  .ds-tokens tbody,
+  .ds-scale,
+  .ds-scale tbody {
+    display: block;
+  }
+
+  .ds-tokens tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ds-scale tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ds-tokens th,
+  .ds-tokens td,
+  .ds-scale th,
+  .ds-scale td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ds-tokens tbody th,
+  .ds-tokens .ds-use,
+  .ds-scale tbody th,
+  .ds-scale td:nth-child(2) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .ds-scale td.mono {
+    width: auto;
+  }
+
+  .ds-tokens td[data-k]::before {
+    content: attr(data-k);
+    display: block;
+    margin-bottom: 6px;
+    color: var(--text-3);
+    font-family: var(--font-mono), monospace;
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  .ds-fam-aa {
+    font-size: 56px;
+  }
+}

@@ -6,7 +6,8 @@
 
 import { useSyncExternalStore } from "react";
 import { PILOT_JOB_LIMIT, type WindowH, providerCredit, protocolFee } from "./dawnbid";
-import { getModel, WINDOW_FACTOR } from "./models";
+import { getModel, runMinutes, WINDOW_FACTOR } from "./models";
+import { PUBLIC_RECORDS } from "./providerRecord";
 import type { ParsedBatch } from "./jsonl";
 
 export const STORE_KEY = "dawnbid-app-v1";
@@ -21,6 +22,17 @@ export const NO_AWARD_MS = 50_000; // T + 300 s
 export const RUN_MS = 40_000;
 export const CHALLENGE_MS = 24 * 60 * 60 * 1000;
 export const LEASE_ROWS = 64;
+/** Share of the run spent queued before the first lease, and where packaging starts. */
+export const QUEUE_SHARE = 0.06;
+export const PACK_SHARE = 0.94;
+/** After a stop, the provider still packages the rows it finished (section 10). */
+export const STOP_PACK_MS = 4_000;
+/** Packaging and delivery time added to every projected finish (section 5). */
+export const PACK_MIN = 5;
+/** Reviewers have 72 h from a challenge. After that the buyer gets the held charge back (section 9). */
+export const RULING_MS = 72 * 60 * 60 * 1000;
+/** Inputs and outputs are removed 30 days after the job closes (section 19). */
+export const KEEP_FILES_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const START_USDG = "24500000";
 export const START_ETH = 0.0042;
@@ -30,6 +42,9 @@ const GAS_SIGN = 0.000012;
 export type Region = "US" | "EU" | "APAC";
 export const REGIONS: Region[] = ["US", "EU", "APAC"];
 
+/** Section 5: a fixed price from one ready provider now, or a two minute reverse auction. */
+export type BookMode = "auction" | "now";
+
 export type Draft = {
   batch: ParsedBatch | null;
   source: "file" | "example" | "editor" | "retry" | null;
@@ -38,6 +53,7 @@ export type Draft = {
   windowH: WindowH;
   regions: Region[];
   allowReplace: boolean;
+  mode: BookMode;
 };
 
 export type OfferRec = {
@@ -86,10 +102,34 @@ export type Job = {
   credit: string;
   fee: string;
   charge: string;
-  refund: string;
+  refund: string; // total returned: awardRelease + what comes back at settlement
+  /** Hold minus the winning ceiling, returned at award (section 8). Missing on older demo jobs. */
+  awardRelease?: string;
   phase: "auction" | "running" | "delivered" | "no-award" | "cancelled" | "final";
+  /**
+   * Buyer stop (sections 9 and 10), fixed once. Rows from `row` on never ran and are not
+   * billed. A stop with no accepted row moves the job to "cancelled" with a full refund.
+   */
+  stop?: { at: number; row: number; tx: string };
   challenge: { at: number; reason: string; rows: string } | null;
   closedEarly: boolean; // challenge window ended with the demo button
+  /** Missing on older demo jobs, which were all auctions. */
+  mode?: BookMode;
+  /** The provider's job bond: 10% of the ceiling, rounded up, from its own USDG (section 10). */
+  bond?: string;
+  /** How a challenge ended: a reviewer ruling, or the 72 h timeout refund. */
+  ruling?: Ruling;
+};
+
+export type Ruling = {
+  at: number;
+  kind: "kept" | "corrected" | "timeout";
+  tx: string;
+  reason: string;
+  /** Billed rows the reviewers took off the bill. */
+  removedRows?: number;
+  /** The proposed bill before the ruling, kept for the record. */
+  before: { credit: string; fee: string; charge: string };
 };
 
 export type LedgerKind = "hold" | "refund" | "charge" | "settled" | "gas" | "demo-deposit" | "withdraw" | "policy";
@@ -103,18 +143,36 @@ export type Entry = {
   jobId?: string;
   tx: string;
   note: string;
+  /** Which of the two section 8 refunds this is, or a refund from a challenge. Match on this, not on the note text. */
+  stage?: "award" | "settle" | "ruling";
 };
 
+/** A signed spending policy for an agent (whitepaper section 12). Amounts in micro-USDG. */
 export type Policy = {
   id: string;
   agent: string;
   perJob: string;
-  perDay: string;
+  /** Lifetime cap. Older demo data stored it as perDay, so read it with policyCap(). */
+  lifetime?: string;
+  /** @deprecated older demo data only */
+  perDay?: string;
   models: string[];
+  regions?: Region[]; // empty or missing: any region
+  maxWindowH?: WindowH;
+  concurrent?: number;
+  canStop?: boolean;
+  sessionKey?: string; // the agent's own session public key
+  digest?: string; // versioned digest of the signed terms
   expiresAt: number;
   createdAt: number;
   revoked: boolean;
+  revokedAt?: number;
+  tx?: string;
 };
+
+export function policyCap(p: Policy) {
+  return p.lifetime ?? p.perDay ?? "0";
+}
 
 export type Session = {
   address: string;
@@ -142,7 +200,9 @@ export const EMPTY_DRAFT: Draft = {
   budget: "2.00",
   windowH: 6,
   regions: [],
-  allowReplace: true,
+  // Off until the buyer opts in (whitepaper §7: "If the buyer opted in").
+  allowReplace: false,
+  mode: "auction",
 };
 
 const INITIAL: State = {
@@ -205,10 +265,11 @@ export function estimateFor(modelId: string, windowH: WindowH, inputTokens: numb
   return maxBillFor(inputTokens, maxOutput, m.rateIn * f, m.rateOut * f);
 }
 
+/** USDG still locked for jobs that have not delivered. After award only the ceiling stays held. */
 export function openHolds(s: State) {
   return s.jobs
     .filter((j) => j.phase === "auction" || j.phase === "running")
-    .reduce((acc, j) => acc + B(j.budget), BigInt(0));
+    .reduce((acc, j) => acc + B(j.budget) - (j.phase === "running" ? B(j.awardRelease ?? "0") : BigInt(0)), BigInt(0));
 }
 
 export function inChallenge(s: State) {
@@ -326,7 +387,7 @@ export function addDemoUsdg(amount = "10000000") {
         kind: "demo-deposit",
         amount,
         tx: txHash(),
-        note: "Demo USDG added to this wallet",
+        note: "Demo USDG added",
       },
       ...s.ledger,
     ],
@@ -349,13 +410,12 @@ export function clearDraft() {
 
 // ---------- jobs ----------
 
-const POOLS: { name: string; region: Region }[] = [
-  { name: "Provider A", region: "US" },
-  { name: "Provider B", region: "EU" },
-  { name: "Provider C", region: "APAC" },
-  { name: "Provider D", region: "US" },
-  { name: "Provider E", region: "EU" },
-];
+// The example providers and the models each has ready routes for (lib/providerRecord.ts).
+const POOLS: { name: string; region: Region; models: string[] }[] = PUBLIC_RECORDS.map((r) => ({
+  name: r.name,
+  region: r.region,
+  models: r.models,
+}));
 
 const FAIL_REASONS = [
   "Generation stopped before any text was returned.",
@@ -374,8 +434,11 @@ function buildOffers(
   const m = getModel(modelId)!;
   const r = rng(`${id}:offers`);
   const f = WINDOW_FACTOR[windowH];
-  const count = Math.max(2, Math.min(5, m.providersReady));
-  const pools = [...POOLS].sort(() => r() - 0.5).slice(0, count);
+  // Only providers with a ready route for this model are invited.
+  const serving = POOLS.filter((p) => p.models.includes(modelId));
+  const from = serving.length ? serving : POOLS;
+  const count = Math.max(1, Math.min(5, m.providersReady, from.length));
+  const pools = [...from].sort(() => r() - 0.5).slice(0, count);
   const arrivals = pools.map(() => Math.round(8 + r() * 104)).sort((a, b) => a - b);
   return pools.map((p, i) => {
     const mult = 0.8 + r() * 0.42;
@@ -413,6 +476,89 @@ export function rankOffers(offers: OfferRec[]) {
     });
 }
 
+// ---------- standing offers: booking now and projected times (section 5) ----------
+
+export type StandingOffer = {
+  provider: string;
+  region: Region;
+  rateIn: number;
+  rateOut: number;
+  maxBill: bigint;
+  /** Earliest free slot, minutes after funding. */
+  startMin: number;
+  /** Projected delivery, minutes after funding: slot, conservative run time and packaging. */
+  finishMin: number;
+};
+
+/**
+ * Prices that ready providers publish for a model and window, with their earliest free slot.
+ * The same inputs give the same answer, so the screens and the booking agree.
+ */
+export function standingOffers(modelId: string, windowH: WindowH, inputTokens: number, maxOutput: number): StandingOffer[] {
+  const m = getModel(modelId);
+  if (!m || !m.windows.includes(windowH)) return [];
+  const f = WINDOW_FACTOR[windowH];
+  const run = runMinutes(m, inputTokens, maxOutput);
+  return POOLS.filter((p) => p.models.includes(modelId)).map((p) => {
+    const r = rng(`${p.name}:${modelId}:${windowH}:standing`);
+    // A fixed price now usually sits above what a two minute auction clears at (section 1).
+    const mult = 1.02 + r() * 0.16;
+    const rateIn = Math.round(m.rateIn * f * mult);
+    const rateOut = Math.round(m.rateOut * f * mult);
+    const startMin = Math.round(2 + r() * Math.min(40, windowH * 18));
+    return {
+      provider: p.name,
+      region: p.region,
+      rateIn,
+      rateOut,
+      maxBill: maxBillFor(inputTokens, maxOutput, rateIn, rateOut),
+      startMin,
+      finishMin: startMin + run + PACK_MIN,
+    };
+  });
+}
+
+export type Instant = { offer: StandingOffer | null; backup: StandingOffer | null; reason: string; lowest: bigint | null };
+
+/**
+ * The fixed-price quote for booking now: the cheapest ready provider inside the regions
+ * that finishes before the deadline and fits the budget, then the earliest finish.
+ */
+export function instantQuote(d: Draft, windowH: WindowH = d.windowH): Instant {
+  const none = (reason: string, lowest: bigint | null = null): Instant => ({ offer: null, backup: null, reason, lowest });
+  if (!d.batch) return none("Add a batch file first.");
+  const all = standingOffers(d.model, windowH, d.batch.inputTokens, d.batch.maxOutputTokens);
+  if (!all.length) return none("No ready provider for this window.");
+  const inRegion = d.regions.length ? all.filter((o) => d.regions.includes(o.region)) : all;
+  if (!inRegion.length) return none(`No ready provider in ${d.regions.join(", ")}.`);
+  const onTime = inRegion.filter((o) => o.finishMin <= windowH * 60);
+  if (!onTime.length) return none("No ready provider finishes in time.");
+  const budget = parseMicro(d.budget) ?? BigInt(0);
+  const sorted = [...onTime].sort((a, b) =>
+    a.maxBill !== b.maxBill ? (a.maxBill < b.maxBill ? -1 : 1) : a.finishMin - b.finishMin || a.provider.localeCompare(b.provider),
+  );
+  const fits = sorted.filter((o) => o.maxBill <= budget);
+  if (!fits.length) return none("Lowest fixed price is above your budget.", sorted[0].maxBill);
+  return { offer: fits[0], backup: fits[1] ?? null, reason: "", lowest: fits[0].maxBill };
+}
+
+/**
+ * Projected start and finish for an auction, in minutes after funding. Estimates only:
+ * the award at T + 2 min, then the earliest free slot, the run and packaging.
+ */
+export function auctionProjection(d: Draft, windowH: WindowH = d.windowH) {
+  if (!d.batch) return null;
+  const all = standingOffers(d.model, windowH, d.batch.inputTokens, d.batch.maxOutputTokens);
+  const inRegion = d.regions.length ? all.filter((o) => d.regions.includes(o.region)) : all;
+  if (!inRegion.length) return null;
+  const first = inRegion.reduce((a, o) => (o.startMin < a.startMin ? o : a));
+  const award = Math.ceil(AUCTION_MS * SPEED / 60_000);
+  return { startMin: award + first.startMin, finishMin: award + first.finishMin };
+}
+
+/** A provider's bond for one job: 10% of the ceiling, rounded up (section 10). */
+export const bondFor = (ceiling: bigint) => (ceiling + BigInt(9)) / BigInt(10);
+
 function usageFor(rows: number, inputTokens: number, maxOutput: number, ratio: number) {
   return {
     rows,
@@ -428,9 +574,14 @@ export function createJob(): CreateResult {
   const d = s.draft;
   if (!s.session) return { ok: false, error: "Sign in with your wallet first." };
   if (!d.batch || d.batch.issueCount > 0) return { ok: false, error: "The batch file has problems to fix first." };
-  const budget = parseMicro(d.budget);
-  if (budget === null || budget <= BigInt(0)) return { ok: false, error: "Enter a budget." };
-  if (budget > PILOT_JOB_LIMIT) return { ok: false, error: "The pilot allows up to 25 USDG per job." };
+  const typed = parseMicro(d.budget);
+  if (typed === null || typed <= BigInt(0)) return { ok: false, error: "Enter a budget." };
+  if (typed > PILOT_JOB_LIMIT) return { ok: false, error: "The pilot allows up to 25 USDG per job." };
+  // Booking now locks the quoted maximum. An auction locks the whole budget until award (section 5).
+  const bookNow = d.mode === "now";
+  const instant = bookNow ? instantQuote(d) : null;
+  if (instant && !instant.offer) return { ok: false, error: `${instant.reason} Pick another window or use the auction.` };
+  const budget = instant?.offer ? instant.offer.maxBill : typed;
   if (budget > B(s.usdg)) return { ok: false, error: "Not enough USDG in the wallet for this budget." };
   if (openHolds(s) + budget > OPEN_HOLD_LIMIT)
     return { ok: false, error: "This would pass the pilot limit of 1,000 USDG in open holds." };
@@ -438,9 +589,25 @@ export function createJob(): CreateResult {
 
   const id = `job_${hex(4)}`;
   const batch = d.batch;
-  const offers = buildOffers(id, d.model, d.windowH, budget, d.regions, batch.inputTokens, batch.maxOutputTokens);
+  const asOffer = (o: StandingOffer, i: number): OfferRec => ({
+    id: String.fromCharCode(65 + i),
+    provider: o.provider,
+    region: o.region,
+    rateIn: o.rateIn,
+    rateOut: o.rateOut,
+    maxBill: o.maxBill.toString(),
+    deliveryMin: o.finishMin,
+    arrivesAtSec: 0,
+    seq: i + 1,
+    verdict: "eligible",
+  });
+  const offers = instant?.offer
+    ? [asOffer(instant.offer, 0)]
+    : buildOffers(id, d.model, d.windowH, budget, d.regions, batch.inputTokens, batch.maxOutputTokens);
   const ranked = rankOffers(offers);
   const winner = ranked[0] ?? null;
+  // Booking now has no bids to fall back on; the next ready provider can still take over.
+  const nextInLine = instant ? (instant.backup ? asOffer(instant.backup, 1) : undefined) : ranked[1];
   const r = rng(`${id}:run`);
 
   // Rows that fail are not billed.
@@ -460,18 +627,21 @@ export function createJob(): CreateResult {
   const parts: Part[] = [];
   let replacement: Job["replacement"] = null;
   if (winner) {
-    const backup = ranked[1];
+    const backup = nextInLine;
     const swap = d.allowReplace && backup && r() < 0.35;
     const split = swap ? 0.3 + r() * 0.3 : 1;
     const pieces: [OfferRec, number][] = swap ? [[winner, split], [backup!, 1 - split]] : [[winner, 1]];
     for (const [o, share] of pieces) {
       const u = usageFor(Math.round(okRows * share), batch.inputTokens * okShare, batch.maxOutputTokens * okShare * outRatio, share);
+      // A replacement can only lower either rate (section 7), so the ceiling still holds.
+      const rateIn = o === winner ? o.rateIn : Math.min(o.rateIn, winner.rateIn);
+      const rateOut = o === winner ? o.rateOut : Math.min(o.rateOut, winner.rateOut);
       parts.push({
         provider: o.provider,
-        rateIn: o.rateIn,
-        rateOut: o.rateOut,
+        rateIn,
+        rateOut,
         ...u,
-        credit: providerCredit(B(u.inputTokens), B(u.outputTokens), B(o.rateIn), B(o.rateOut)).toString(),
+        credit: providerCredit(B(u.inputTokens), B(u.outputTokens), B(rateIn), B(rateOut)).toString(),
       });
     }
     if (swap) replacement = { atRow: Math.round(batch.rows * split), from: winner.provider, to: backup!.provider };
@@ -481,6 +651,8 @@ export function createJob(): CreateResult {
   let charge = credit + fee;
   if (charge > budget) charge = budget;
   const refund = winner ? budget - charge : budget;
+  const ceiling = winner ? (B(winner.maxBill) < budget ? B(winner.maxBill) : budget) : budget;
+  const awardRelease = winner ? budget - ceiling : BigInt(0);
   const now = Date.now();
   const fundTx = txHash();
 
@@ -508,9 +680,13 @@ export function createJob(): CreateResult {
     fee: fee.toString(),
     charge: charge.toString(),
     refund: refund.toString(),
-    phase: "auction",
+    awardRelease: awardRelease.toString(),
+    // Booking now names the provider and locks its bond in the funding transaction (section 9).
+    phase: bookNow ? "running" : "auction",
     challenge: null,
     closedEarly: false,
+    mode: d.mode,
+    bond: winner ? bondFor(ceiling).toString() : undefined,
   };
 
   setState((st) => ({
@@ -520,12 +696,139 @@ export function createJob(): CreateResult {
     jobs: [job, ...st.jobs],
     draft: { ...EMPTY_DRAFT, model: st.draft.model },
     ledger: [
-      { id: hex(6), at: now, kind: "gas", amount: "0", eth: GAS_FUND, jobId: id, tx: fundTx, note: "Network gas for funding" },
-      { id: hex(6), at: now, kind: "hold", amount: (-budget).toString(), jobId: id, tx: fundTx, note: "Budget locked in escrow" },
+      { id: hex(6), at: now, kind: "gas", amount: "0", eth: GAS_FUND, jobId: id, tx: fundTx, note: "Funding" },
+      { id: hex(6), at: now, kind: "hold", amount: (-budget).toString(), jobId: id, tx: fundTx, note: bookNow ? "Quoted max locked" : "Budget locked" },
       ...st.ledger,
     ],
   }));
   return { ok: true, id };
+}
+
+// ---------- run progress and the buyer stop ----------
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** When the run begins: at award for an auction, at funding when booked now. */
+export function startAt(j: Job) {
+  return j.createdAt + (j.mode === "now" ? 0 : AUCTION_MS);
+}
+
+/** Share of the run's time used, 0 to 1. */
+export function runTime(j: Job, now: number) {
+  return j.phase === "running" ? clamp01((now - startAt(j)) / RUN_MS) : 0;
+}
+
+/** When results land: the normal end of the run, or a short packaging step after a stop. */
+export function deliverAt(j: Job) {
+  return j.stop ? j.stop.at + STOP_PACK_MS : startAt(j) + RUN_MS;
+}
+
+/** Rows the provider has finished. Leases go out in file order, so this is a prefix of the file. */
+export function rowsDone(j: Job, now: number) {
+  if (j.stop) return j.stop.row;
+  if (j.phase === "delivered" || j.phase === "final") return j.rows;
+  if (j.phase !== "running") return 0;
+  return Math.floor(j.rows * clamp01((runTime(j, now) - QUEUE_SHARE) / (PACK_SHARE - QUEUE_SHARE)));
+}
+
+const failPos = new WeakMap<Job, number[]>();
+/** Where each failed row sits in the file, ascending. Cached per job object. */
+export function failedPositions(j: Job) {
+  let pos = failPos.get(j);
+  if (!pos) {
+    const at = new Map(j.ids.map((id, i) => [id, i]));
+    pos = j.failedIds.map((f) => at.get(f.id) ?? -1).sort((a, b) => a - b);
+    failPos.set(j, pos);
+  }
+  return pos;
+}
+
+const before = (pos: number[], row: number) => pos.filter((k) => k < row).length;
+
+/**
+ * What a stop at `row` bills: only rows accepted before the cutoff, at the awarded rates.
+ * A replacement that had not happened yet is blocked. A stop before any acceptance costs zero.
+ */
+export function stopBill(j: Job, row: number) {
+  const pos = failedPositions(j);
+  const failed = before(pos, row);
+  const accepted = row - failed;
+  const swapRow = j.replacement && j.replacement.atRow <= row ? j.replacement.atRow : null;
+  const firstEnd = swapRow ?? row;
+  const firstAccepted = firstEnd - before(pos, firstEnd);
+  const keep = (p: Part | undefined, rows: number): Part | null => {
+    if (!p || rows <= 0 || p.rows <= 0) return null;
+    const share = Math.min(1, rows / p.rows);
+    const inputTokens = Math.round(p.inputTokens * share);
+    const outputTokens = Math.round(p.outputTokens * share);
+    const credit = providerCredit(B(inputTokens), B(outputTokens), B(p.rateIn), B(p.rateOut));
+    return { ...p, rows, inputTokens, outputTokens, credit: credit.toString() };
+  };
+  const parts = [keep(j.parts[0], firstAccepted), swapRow === null ? null : keep(j.parts[1], accepted - firstAccepted)].filter(
+    (p): p is Part => p !== null,
+  );
+  const credit = parts.reduce((a, p) => a + B(p.credit), BigInt(0));
+  const fee = protocolFee(credit);
+  const budget = B(j.budget);
+  const charge = credit + fee > budget ? budget : credit + fee;
+  return {
+    row,
+    accepted,
+    failed,
+    notRun: j.rows - row,
+    parts,
+    replacement: swapRow === null ? null : j.replacement,
+    credit,
+    fee,
+    charge,
+    refund: budget - charge,
+  };
+}
+
+/** Buyer stop: signs once, fixes the cutoff and bills only what finished before it. */
+export function stopJob(id: string) {
+  const s = getState();
+  const j = s.jobs.find((x) => x.id === id);
+  if (!j || j.phase !== "running" || j.stop) return;
+  const now = Date.now();
+  const row = rowsDone(j, now);
+  if (row >= j.rows) return; // every row is done; nothing left to stop
+  const bill = stopBill(j, row);
+  const tx = txHash();
+  const zero = bill.accepted === 0;
+  const held = B(j.budget) - B(j.awardRelease ?? "0");
+  const pos = new Map(j.ids.map((x, i) => [x, i]));
+  const next: Job = {
+    ...j,
+    stop: { at: now, row, tx },
+    failedIds: j.failedIds.filter((f) => (pos.get(f.id) ?? 0) < row),
+    replacement: bill.replacement,
+    parts: bill.parts,
+    credit: bill.credit.toString(),
+    fee: bill.fee.toString(),
+    charge: bill.charge.toString(),
+    refund: bill.refund.toString(),
+    phase: zero ? "cancelled" : "running",
+  };
+  const rows: Entry[] = [{ id: hex(6), at: now, kind: "gas", amount: "0", eth: GAS_SIGN, jobId: id, tx, note: "Stopping" }];
+  if (zero)
+    rows.unshift({
+      id: hex(6),
+      at: now,
+      kind: "refund",
+      amount: held.toString(),
+      jobId: id,
+      tx,
+      note: "Stopped, nothing accepted",
+      stage: "settle",
+    });
+  setState((st) => ({
+    ...st,
+    usdg: (B(st.usdg) + (zero ? held : BigInt(0))).toString(),
+    eth: +(st.eth - GAS_SIGN).toFixed(6),
+    jobs: st.jobs.map((x) => (x.id === id ? next : x)),
+    ledger: [...rows, ...st.ledger],
+  }));
 }
 
 /** Moves jobs along the demo clock and writes the matching ledger rows. Safe to call often. */
@@ -540,6 +843,20 @@ export function advance(now = Date.now()) {
     if (j.phase === "auction") {
       if (j.winner && t >= AUCTION_MS) {
         changed = true;
+        const back = B(j.awardRelease ?? "0");
+        if (back > BigInt(0)) {
+          usdg += back;
+          ledger.push({
+            id: hex(6),
+            at: j.createdAt + AUCTION_MS,
+            kind: "refund",
+            amount: back.toString(),
+            jobId: j.id,
+            tx: txHash(),
+            note: "Above the ceiling, at award",
+            stage: "award",
+          });
+        }
         return { ...j, phase: "running" as const };
       }
       if (!j.winner && t >= NO_AWARD_MS) {
@@ -552,17 +869,18 @@ export function advance(now = Date.now()) {
           amount: j.budget,
           jobId: j.id,
           tx: txHash(),
-          note: "No eligible bid by T + 5:00, full refund",
+          note: "No bid by T + 5:00",
         });
         return { ...j, phase: "no-award" as const };
       }
     }
-    if (j.phase === "running" && t >= AUCTION_MS + RUN_MS) {
+    if (j.phase === "running" && now >= deliverAt(j)) {
       changed = true;
-      usdg += B(j.refund);
-      const at = j.createdAt + AUCTION_MS + RUN_MS;
+      const rest = B(j.refund) - B(j.awardRelease ?? "0");
+      usdg += rest;
+      const at = deliverAt(j);
       ledger.push(
-        { id: hex(6), at, kind: "refund", amount: j.refund, jobId: j.id, tx: txHash(), note: "Unused budget returned" },
+        { id: hex(6), at, kind: "refund", amount: rest.toString(), jobId: j.id, tx: txHash(), note: "Unused, at settlement", stage: "settle" },
         {
           id: hex(6),
           at,
@@ -570,15 +888,23 @@ export function advance(now = Date.now()) {
           amount: (-B(j.charge)).toString(),
           jobId: j.id,
           tx: "",
-          note: "Charge for tokens used, held through the challenge window",
+          note: "Tokens used, held 24 h",
         },
       );
       return { ...j, phase: "delivered" as const };
     }
-    if (j.phase === "delivered" && !j.challenge && t >= AUCTION_MS + RUN_MS + CHALLENGE_MS) {
+    if (j.phase === "delivered" && !j.challenge && now >= deliverAt(j) + CHALLENGE_MS) {
       changed = true;
-      ledger.push(settledEntry(j, j.createdAt + AUCTION_MS + RUN_MS + CHALLENGE_MS));
+      ledger.push(settledEntry(j, deliverAt(j) + CHALLENGE_MS));
       return { ...j, phase: "final" as const };
+    }
+    // Section 9: 72 hours after an unresolved challenge anyone may refund the buyer.
+    if (j.phase === "delivered" && j.challenge && !j.ruling && now >= j.challenge.at + RULING_MS) {
+      changed = true;
+      const t = timeoutRefund(j, j.challenge.at + RULING_MS);
+      usdg += t.back;
+      ledger.push(...t.entries);
+      return t.job;
     }
     return j;
   });
@@ -594,14 +920,15 @@ function settledEntry(j: Job, at: number): Entry {
     amount: "0",
     jobId: j.id,
     tx: txHash(),
-    note: `Paid ${formatMicro(j.credit)} to the provider and ${formatMicro(j.fee)} protocol fee`,
+    note: `${formatMicro(j.credit)} to provider, ${formatMicro(j.fee)} fee`,
   };
 }
 
 export function cancelJob(id: string) {
   const s = getState();
   const j = s.jobs.find((x) => x.id === id);
-  if (!j || j.phase !== "auction") return;
+  // Whitepaper §9: the buyer may cancel only before bids close at T + 120 s.
+  if (!j || j.phase !== "auction" || Date.now() - j.createdAt >= AUCTION_MS) return;
   const tx = txHash();
   setState((st) => ({
     ...st,
@@ -609,8 +936,8 @@ export function cancelJob(id: string) {
     eth: +(st.eth - GAS_SIGN).toFixed(6),
     jobs: st.jobs.map((x) => (x.id === id ? { ...x, phase: "cancelled" as const } : x)),
     ledger: [
-      { id: hex(6), at: Date.now(), kind: "refund", amount: j.budget, jobId: id, tx, note: "Cancelled before award, full refund" },
-      { id: hex(6), at: Date.now(), kind: "gas", amount: "0", eth: GAS_SIGN, jobId: id, tx, note: "Network gas for cancelling" },
+      { id: hex(6), at: Date.now(), kind: "refund", amount: j.budget, jobId: id, tx, note: "Cancelled before award" },
+      { id: hex(6), at: Date.now(), kind: "gas", amount: "0", eth: GAS_SIGN, jobId: id, tx, note: "Cancelling" },
       ...st.ledger,
     ],
   }));
@@ -620,6 +947,120 @@ export function fileChallenge(id: string, reason: string, rows: string) {
   setState((st) => ({
     ...st,
     jobs: st.jobs.map((x) => (x.id === id ? { ...x, challenge: { at: Date.now(), reason, rows } } : x)),
+  }));
+}
+
+/** When the reviewers must have ruled; after this the held charge goes back to the buyer. */
+export const rulingDueAt = (j: Job) => (j.challenge ? j.challenge.at + RULING_MS : 0);
+
+const billOf = (j: Job) => ({ credit: j.credit, fee: j.fee, charge: j.charge });
+
+/** No ruling in time: zero charge, the held charge comes back, bonds go back without a penalty. */
+function timeoutRefund(j: Job, at: number) {
+  const back = B(j.charge);
+  const tx = txHash();
+  const job: Job = {
+    ...j,
+    phase: "final",
+    ruling: { at, kind: "timeout", tx, reason: "No ruling within 72 h. The held charge comes back.", before: billOf(j) },
+    credit: "0",
+    fee: "0",
+    charge: "0",
+    refund: j.budget,
+  };
+  // The reversal row zeroes the charge in the history; the refund row moves the money.
+  const entries: Entry[] = [
+    { id: hex(6), at, kind: "refund", amount: back.toString(), jobId: j.id, tx, note: "Charge back, no ruling in 72 h", stage: "ruling" },
+    { id: hex(6), at, kind: "charge", amount: back.toString(), jobId: j.id, tx: "", note: "Reversed, no ruling" },
+  ];
+  return { job, entries, back };
+}
+
+/** Demo shortcut: 72 hours pass with no ruling. */
+export function skipToTimeout(id: string) {
+  const j = getState().jobs.find((x) => x.id === id);
+  if (!j || j.phase !== "delivered" || !j.challenge || j.ruling) return;
+  const t = timeoutRefund(j, Date.now());
+  setState((st) => ({
+    ...st,
+    usdg: (B(st.usdg) + t.back).toString(),
+    jobs: st.jobs.map((x) => (x.id === id ? t.job : x)),
+    ledger: [...t.entries.reverse(), ...st.ledger],
+  }));
+}
+
+/**
+ * Demo shortcut: two of three reviewers rule now (section 10). Billed rows the buyer named
+ * come off the bill at the same rates; anything else leaves the bill as proposed. A
+ * correction can only lower the charge, so it never passes the ceiling.
+ */
+export function ruleChallenge(id: string) {
+  const j = getState().jobs.find((x) => x.id === id);
+  if (!j || j.phase !== "delivered" || !j.challenge || j.ruling) return;
+  const at = Date.now();
+  const tx = txHash();
+  const end = j.stop ? j.stop.row : j.rows;
+  const failed = new Set(j.failedIds.map((f) => f.id));
+  const pos = new Map(j.ids.slice(0, end).map((x, i) => [x, i]));
+  const named = [...new Set(j.challenge.rows.split(/[\s,;]+/).filter(Boolean))].filter((x) => pos.has(x) && !failed.has(x));
+  const before = billOf(j);
+
+  if (!named.length) {
+    const next: Job = {
+      ...j,
+      phase: "final",
+      ruling: { at, kind: "kept", tx, reason: "Receipts, leases and the manifest match the bill.", before },
+    };
+    setState((st) => ({
+      ...st,
+      jobs: st.jobs.map((x) => (x.id === id ? next : x)),
+      ledger: [settledEntry(next, at), ...st.ledger],
+    }));
+    return;
+  }
+
+  // Which part billed each named row: the first provider before a replacement, the second after.
+  const swapAt = j.replacement?.atRow ?? Infinity;
+  const off = [0, 0];
+  for (const x of named) off[pos.get(x)! < swapAt ? 0 : 1]++;
+  const parts = j.parts.map((p, i) => {
+    const rows = Math.max(0, p.rows - off[i]);
+    const share = p.rows ? rows / p.rows : 0;
+    const inputTokens = Math.round(p.inputTokens * share);
+    const outputTokens = Math.round(p.outputTokens * share);
+    return { ...p, rows, inputTokens, outputTokens, credit: providerCredit(B(inputTokens), B(outputTokens), B(p.rateIn), B(p.rateOut)).toString() };
+  });
+  const credit = parts.reduce((a, p) => a + B(p.credit), BigInt(0));
+  const fee = protocolFee(credit);
+  const charge = credit + fee < B(j.charge) ? credit + fee : B(j.charge);
+  const back = B(j.charge) - charge;
+  const next: Job = {
+    ...j,
+    phase: "final",
+    parts,
+    credit: credit.toString(),
+    fee: fee.toString(),
+    charge: charge.toString(),
+    refund: (B(j.refund) + back).toString(),
+    ruling: {
+      at,
+      kind: "corrected",
+      tx,
+      reason: `${named.length} ${named.length === 1 ? "row" : "rows"} taken off the bill at the same rates.`,
+      removedRows: named.length,
+      before,
+    },
+  };
+  setState((st) => ({
+    ...st,
+    usdg: (B(st.usdg) + back).toString(),
+    jobs: st.jobs.map((x) => (x.id === id ? next : x)),
+    ledger: [
+      settledEntry(next, at),
+      { id: hex(6), at, kind: "charge", amount: back.toString(), jobId: id, tx: "", note: "Corrected by review" },
+      { id: hex(6), at, kind: "refund", amount: back.toString(), jobId: id, tx, note: "Correction from review", stage: "ruling" },
+      ...st.ledger,
+    ],
   }));
 }
 
@@ -635,21 +1076,33 @@ export function endChallengeWindow(id: string) {
   }));
 }
 
-export function addPolicy(p: Omit<Policy, "id" | "createdAt" | "revoked">) {
+export function addPolicy(p: Omit<Policy, "id" | "createdAt" | "revoked" | "tx">) {
   const tx = txHash();
   setState((st) => ({
     ...st,
     eth: +(st.eth - GAS_SIGN).toFixed(6),
-    policies: [{ ...p, id: `pol_${hex(3)}`, createdAt: Date.now(), revoked: false }, ...st.policies],
+    policies: [{ ...p, id: `pol_${hex(3)}`, createdAt: Date.now(), revoked: false, tx }, ...st.policies],
     ledger: [
-      { id: hex(6), at: Date.now(), kind: "policy", amount: "0", eth: GAS_SIGN, tx, note: `Spending policy for ${p.agent}` },
+      { id: hex(6), at: Date.now(), kind: "policy", amount: "0", eth: GAS_SIGN, tx, note: `Policy for ${p.agent}` },
       ...st.ledger,
     ],
   }));
 }
 
+/** Revoking blocks new actions; jobs the agent already funded keep running. */
 export function revokePolicy(id: string) {
-  setState((st) => ({ ...st, policies: st.policies.map((p) => (p.id === id ? { ...p, revoked: true } : p)) }));
+  const p = state.policies.find((x) => x.id === id);
+  if (!p || p.revoked) return;
+  const tx = txHash();
+  setState((st) => ({
+    ...st,
+    eth: +(st.eth - GAS_SIGN).toFixed(6),
+    policies: st.policies.map((x) => (x.id === id ? { ...x, revoked: true, revokedAt: Date.now() } : x)),
+    ledger: [
+      { id: hex(6), at: Date.now(), kind: "policy", amount: "0", eth: GAS_SIGN, tx, note: `Revoked ${p.agent}` },
+      ...st.ledger,
+    ],
+  }));
 }
 
 // ---------- formatting ----------
@@ -691,15 +1144,15 @@ export function jobStatus(j: Job, now: number) {
     case "auction":
       return now - j.createdAt < AUCTION_MS ? "Bidding" : "Waiting for an award";
     case "running":
-      return "Running";
+      return j.stop ? "Packaging" : "Running";
     case "delivered":
       return j.challenge ? "Challenged" : "Delivered";
     case "final":
-      return "Settled";
+      return j.ruling?.kind === "timeout" ? "Refunded, no ruling" : "Settled";
     case "no-award":
       return "Refunded, no bid";
     case "cancelled":
-      return "Cancelled";
+      return j.stop ? "Stopped" : "Cancelled";
   }
 }
 
