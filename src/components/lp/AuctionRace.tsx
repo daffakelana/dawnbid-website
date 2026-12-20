@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Reveal } from "./Reveal";
+import { Odometer } from "./Odometer";
 
 // The auction as one rule you can see: bids sorted cheapest first, each bar
 // is how long that provider needs, and the line is your deadline. Read down;
@@ -41,82 +42,102 @@ export function AuctionRace({ head }: { head: ReactNode }) {
         {head}
         <fieldset className="au-pick rc-pick">
           <legend>Deliver within</legend>
-          <div className="au-seg">
+          {/* The selected look lives on a copy laid over the options and
+              clipped to the chosen one, so the dark fill and the light text
+              slide together (see .rc-seg in landing.css). */}
+          <div className="au-seg rc-seg" style={{ "--n": WINDOWS.indexOf(w) } as CSSProperties}>
             {WINDOWS.map((h) => (
               <label key={h} className="au-opt">
                 <input type="radio" name="rc-window" value={h} checked={w === h} onChange={() => setW(h)} />
-                <span>{h === 1 ? "1 hour" : `${h} hours`}</span>
+                <span>{label(h)}</span>
               </label>
             ))}
+            <div className="rc-seg-on" aria-hidden="true">
+              {WINDOWS.map((h) => (
+                <span key={h}>{label(h)}</span>
+              ))}
+            </div>
           </div>
         </fieldset>
       </div>
 
-      <Reveal className="rc-board" threshold={0.3}>
-        <p className="rc-cap" aria-hidden="true">
-          Bids, cheapest first
-        </p>
-        <ol className="rc-rows" aria-label="Bids, cheapest first">
-          {BIDS.map((b, i) => {
-            const late = b.ready > w;
-            const won = winner?.id === b.id;
-            const kind = won ? "won" : late ? "late" : "more";
-            return (
-              <li key={b.id} className={`rc-row is-${kind}`} style={{ "--i": i, "--w": b.ready / AXIS } as CSSProperties}>
-                <p className="rc-bid">
-                  <span className="rc-id">Provider {b.id}</span>
-                  <span className="rc-price num">
-                    {b.price.toFixed(3)} <span className="rc-unit">USDG</span>
-                  </span>
-                </p>
-                <div className="rc-track">
-                  <span className="rc-bar" aria-hidden="true" />
-                  <span className="rc-time">
-                    <span className="sr-only">Needs </span>
-                    {dur(b.ready)}
-                  </span>
-                </div>
-                <p className="rc-word">{won ? "Wins" : late ? "Too late" : "Costs more"}</p>
-              </li>
-            );
-          })}
-        </ol>
+      <Reveal className="rc-body" threshold={0.3}>
+        <div className="rc-board">
+          <p className="rc-cap" aria-hidden="true">
+            Bids, cheapest first
+          </p>
+          <ol className="rc-rows" aria-label="Bids, cheapest first">
+            {BIDS.map((b, i) => {
+              const late = b.ready > w;
+              const won = winner?.id === b.id;
+              const kind = won ? "won" : late ? "late" : "more";
+              return (
+                <li key={b.id} className={`rc-row is-${kind}`} style={{ "--i": i, "--w": b.ready / AXIS } as CSSProperties}>
+                  <p className="rc-bid">
+                    <span className="rc-id">Provider {b.id}</span>
+                    <span className="rc-price num">
+                      {b.price.toFixed(3)} <span className="rc-unit">USDG</span>
+                    </span>
+                  </p>
+                  <div className="rc-track">
+                    <span className="rc-bar" aria-hidden="true" />
+                    <span className="rc-time">
+                      <span className="sr-only">Needs </span>
+                      {dur(b.ready)}
+                    </span>
+                  </div>
+                  <p className="rc-word">{won ? "Wins" : late ? "Too late" : "Costs more"}</p>
+                </li>
+              );
+            })}
+          </ol>
 
-        <div className="rc-axis" aria-hidden="true">
-          {TICKS.map((t) => (
-            <span key={t} style={{ "--t": t / AXIS } as CSSProperties}>
-              {t === 0 ? "now" : `${t}h`}
-            </span>
-          ))}
-        </div>
+          <div className="rc-axis" aria-hidden="true">
+            {TICKS.map((t) => (
+              <span key={t} style={{ "--t": t / AXIS } as CSSProperties}>
+                {t === 0 ? "now" : `${t}h`}
+              </span>
+            ))}
+          </div>
 
-        <div className="rc-layer" aria-hidden="true">
-          <div className={`rc-due ${p > 0.5 ? "is-left" : ""}`} style={{ transform: `translateX(calc(${p * 100}% - ${p * 2}px))` }}>
-            <span className="rc-flag">{w > AXIS ? `Deadline ${w}h ›` : `Deadline ${w}h`}</span>
+          <div className="rc-layer" aria-hidden="true">
+            <div className={`rc-due ${p > 0.5 ? "is-left" : ""}`} style={{ transform: `translateX(calc(${p * 100}% - ${p * 2}px))` }}>
+              <span className="rc-flag">{w > AXIS ? `Deadline ${w}h ›` : `Deadline ${w}h`}</span>
+            </div>
           </div>
         </div>
-      </Reveal>
 
-      <div className="rc-result">
-        <p className="rc-say" aria-live="polite">
-          {winner ? (
-            <>
-              <strong>Provider {winner.id} wins.</strong> It is the cheapest bid that finishes within {w} hours.{" "}
-              {(BUDGET - winner.price).toFixed(3)} of your 2.000 USDG comes back right away.
-            </>
-          ) : (
-            <>
-              <strong>No bid finishes within 1 hour.</strong> Your 2.000 USDG comes back within five minutes.
-            </>
-          )}
-        </p>
-        <p className="rc-big">
-          <span className="rc-big-k">{winner ? "Winning bid" : "Refund"}</span>
-          <span className="rc-big-v num">
-            {winner ? winner.price.toFixed(3) : "2.000"} <span className="rc-unit">USDG</span>
-          </span>
-        </p>
-      </div>
+        <div className="rc-result">
+          {/* The live region stays put; only its inner line is swapped, so
+              screen readers still announce the new result. */}
+          <p className="rc-say" aria-live="polite">
+            <span key={w} className="rc-swap">
+              {winner ? (
+                <>
+                  <strong>Provider {winner.id} wins.</strong> It is the cheapest bid that finishes within {w} hours.{" "}
+                  {(BUDGET - winner.price).toFixed(3)} of your 2.000 USDG comes back right away.
+                </>
+              ) : (
+                <>
+                  <strong>No bid finishes within 1 hour.</strong> Your 2.000 USDG comes back within five minutes.
+                </>
+              )}
+            </span>
+          </p>
+          <p className="rc-big">
+            <span key={winner ? "win" : "refund"} className="rc-big-k rc-swap">
+              {winner ? "Winning bid" : "Refund"}
+            </span>
+            <span className="rc-big-v num">
+              <Odometer value={winner ? winner.price.toFixed(3) : "2.000"} roll /> <span className="rc-unit">USDG</span>
+            </span>
+          </p>
+        </div>
+      </Reveal>
     </div>
   );
+}
+
+function label(h: WindowH) {
+  return h === 1 ? "1 hour" : `${h} hours`;
 }

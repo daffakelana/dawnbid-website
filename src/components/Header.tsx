@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Lockup } from "./Logo";
 import { CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
 import { SOCIALS, SocialLinks } from "./Socials";
@@ -24,13 +25,39 @@ export function ThemeToggle() {
     setTheme(t === "dark" ? "dark" : "light");
   }, []);
 
-  function toggle() {
+  // The new theme grows as a circle from the button over a still picture of
+  // the old one, as Telegram does (View Transitions; CSS in globals.css,
+  // "Theme switch"). Without that API, or with reduced motion, it just swaps.
+  function toggle(e: MouseEvent<HTMLButtonElement>) {
     const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("dawnbid-theme-v2", next);
-    } catch {}
-    setTheme(next);
+    const root = document.documentElement;
+    const apply = () => {
+      root.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("dawnbid-theme-v2", next);
+      } catch {}
+      flushSync(() => setTheme(next));
+    };
+    if (!("startViewTransition" in document) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      apply();
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    // Far enough to reach the corner furthest from the button.
+    const end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.classList.add("vt-theme");
+    const t = document.startViewTransition(apply);
+    t.ready
+      .then(() => {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+          { duration: 650, easing: "cubic-bezier(0.32, 0.72, 0, 1)", pseudoElement: "::view-transition-new(root)" },
+        );
+      })
+      .catch(() => {});
+    t.finished.finally(() => root.classList.remove("vt-theme"));
   }
 
   // Light until the stored choice is read, so the icon matches the default page.

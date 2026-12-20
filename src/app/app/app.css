@@ -173,7 +173,8 @@
 
 @media (min-width: 768px) {
   .ap-nav .lp-nav-menu,
-  .ap-nav .lp-menu {
+  .ap-pmenu,
+  .ap-pmenu-scrim {
     display: none;
   }
 

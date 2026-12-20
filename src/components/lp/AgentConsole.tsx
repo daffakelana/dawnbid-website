@@ -104,7 +104,7 @@ export function AgentConsole() {
           </ol>
           <p className="cx-done">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path d="M3.5 8.5l3 3 6-7" />
+              <path d="M3.5 8.5l3 3 6-7" pathLength={1} />
             </svg>
             Every step stayed inside your policy.
           </p>

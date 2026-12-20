@@ -4,10 +4,15 @@
 
 .lp,
 .lp-nav,
-.lp-foot {
+.lp-foot,
+.intro,
+.lp-menu,
+.lp-menu-scrim {
   --lp-max: 1180px;
   --lp-pad: clamp(20px, 4vw, 48px);
   --lp-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* For things that move across the screen (deadline line, tab fill, digits). */
+  --lp-ease-io: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 [data-theme="dark"] .lp,
@@ -2695,13 +2700,6 @@ html:has(.lp) body {
 
 .lp-nav-menu {
   display: none;
-}
-
-.lp-menu {
-  display: grid;
-  gap: 2px;
-  padding: 8px var(--lp-pad) 16px;
-  border-top: 1px solid var(--line);
 }
 
 .lp-menu a {
@@ -7616,4 +7614,1130 @@ html:has(.lp) body {
    the row's sides (only transparent air is lost). */
 .fl3.cm-row {
   overflow-x: clip;
+}
+
+/* ==========================================================================
+   v22 Motion (2026-12-20). Competitive pass, see docs/analisis-motion.md.
+   Rules (Emil Kowalski skills): transform and opacity, plus small blur and
+   clip-path; --lp-ease for things arriving, --lp-ease-io for things moving
+   across the screen; landing moments play once; reduced motion keeps a short
+   fade and drops the travel.
+   ========================================================================== */
+
+/* Press feedback: 160 ms, strong ease-out. */
+.lp-btn {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 160ms var(--lp-ease);
+}
+
+/* ---------- Hero entrance: one wave, title leads ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-open .lp-chip {
+    animation: lp-in-fade 0.5s var(--lp-ease) both;
+  }
+
+  /* v24: the title rises word by word out of its line (Words.tsx, masks in
+     "v24 Text"), 45 ms apart; the rest follows in 80 ms steps, as on the
+     Bijak Memilih reference. */
+  .lp-open .lp-title .sw-i {
+    animation: lp-word 0.9s var(--lp-ease) both;
+    animation-delay: calc(80ms + var(--w) * 45ms);
+  }
+
+  .lp-open .lp-context {
+    --rise: 16px;
+    animation: lp-in-rise 0.9s var(--lp-ease) 380ms both;
+  }
+
+  .lp-open .lp-action {
+    --rise: 16px;
+    animation: lp-in-rise 0.9s var(--lp-ease) 460ms both;
+  }
+
+  .lp-open .lp-aside {
+    --rise: 12px;
+    animation: lp-in-rise 0.9s var(--lp-ease) 540ms both;
+  }
+
+  .lp-open .lp-vis {
+    animation: lp-in-vis 1s var(--lp-ease) 120ms both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-open .lp-chip,
+  .lp-open .lp-title,
+  .lp-open .lp-context,
+  .lp-open .lp-action,
+  .lp-open .lp-aside,
+  .lp-open .lp-vis {
+    animation: lp-in-fade 0.4s ease both;
+  }
+}
+
+@keyframes lp-in-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lp-in-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 10px));
+  }
+}
+
+@keyframes lp-in-vis {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Odometer (Odometer.tsx) ---------- */
+
+.odo,
+.odo-vis {
+  display: inline-flex;
+}
+
+/* Copying the price should give "1.575", not ten digits per column. */
+.odo-vis {
+  user-select: none;
+}
+
+/* One line tall, clipped; the 0-9 strip inside slides by its own height. */
+.odo-c {
+  display: block;
+  height: 1lh;
+  clip-path: inset(0 -0.12em);
+}
+
+.odo-s {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 0.5s var(--lp-ease-io);
+  transition-delay: calc(var(--k) * 24ms);
+}
+
+.odo-s > span {
+  display: block;
+  height: 1lh;
+}
+
+/* Rolled up from 0 once its Reveal is seen. The animation waits paused in
+   "wait" and only fills backwards, so later value changes still use the
+   transition above. Server render ("idle") shows the value. */
+[data-reveal="wait"] .odo-roll .odo-s {
+  animation: odo-up 0.9s var(--lp-ease) paused backwards;
+  animation-delay: calc(var(--odo-at, 0s) + var(--k) * 40ms);
+}
+
+[data-reveal="in"] .odo-roll .odo-s {
+  animation: odo-up 0.9s var(--lp-ease) running backwards;
+  animation-delay: calc(var(--odo-at, 0s) + var(--k) * 40ms);
+}
+
+@keyframes odo-up {
+  from {
+    transform: translateY(0);
+  }
+}
+
+/* Hero chip: the budget (2.000), then bid A (1.890), then bid B (1.575).
+   A reverse auction, so the price only falls. */
+@media (prefers-reduced-motion: no-preference) {
+  .odo-seq .odo-s {
+    animation: odo-seq 1.5s both;
+    animation-delay: calc(450ms + var(--k) * 30ms);
+  }
+
+  .lp-chip-v {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* One mint flash when the winning price lands. */
+  .lp-chip-v::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--pink);
+    opacity: 0;
+    pointer-events: none;
+    animation: lp-chip-ping 0.9s var(--lp-ease) 1.85s both;
+  }
+}
+
+@keyframes odo-seq {
+  0%,
+  28% {
+    transform: translateY(calc(var(--s0) * -10%));
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  48%,
+  62% {
+    transform: translateY(calc(var(--s1) * -10%));
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  85%,
+  100% {
+    transform: translateY(calc(var(--d) * -10%));
+  }
+}
+
+@keyframes lp-chip-ping {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odo-s {
+    transition: none;
+    animation: none !important;
+  }
+
+  /* The shared reduced rule forces transform: none in "wait", which would
+     show 0. Keep the real digit. */
+  .lp [data-reveal="wait"] .odo-s {
+    transform: translateY(calc(var(--d) * -10%)) !important;
+  }
+}
+
+/* ---------- Auction: pick a window, watch the winner change ---------- */
+
+/* Equal cells so the selected fill can slide by index. The fill is a copy of
+   the labels in the selected colours, clipped to one cell (clip-path tab
+   recipe): fill and text change together, no colour cross-fade. */
+.rc-seg {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr));
+}
+
+.rc-seg .au-opt input:checked + span {
+  background: transparent;
+}
+
+.rc-seg .au-opt input:focus-visible + span {
+  outline: none;
+}
+
+.rc-seg:has(input:focus-visible) {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.rc-seg-on {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr));
+  background: var(--text);
+  color: var(--bg);
+  pointer-events: none;
+  /* --c options, --n the chosen one (0-based). */
+  clip-path: inset(0 calc((var(--c, 3) - 1 - var(--n)) * 100% / var(--c, 3)) 0 calc(var(--n) * 100% / var(--c, 3)));
+  transition: clip-path 0.25s var(--lp-ease-io);
+}
+
+.rc-seg-on span {
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+
+.rc-seg-on span + span {
+  border-left: 1px solid transparent;
+}
+
+/* The deadline slides across the tracks; rows react as it passes (cause,
+   then effect: 150 ms later). */
+.rc-due {
+  transition: transform 0.5s var(--lp-ease-io);
+}
+
+.rc-bar {
+  transition-delay: calc(var(--i) * 90ms), 0.15s, 0.15s;
+}
+
+.rc-price {
+  transition: color 0.3s var(--lp-ease) 0.15s;
+}
+
+.rc-word {
+  transition:
+    color 0.3s var(--lp-ease) 0.15s,
+    opacity 0.4s var(--lp-ease) calc(0.75s + var(--i) * 90ms);
+}
+
+/* First view: words wait for their bars. */
+[data-reveal="wait"] .rc-word {
+  opacity: 0;
+}
+
+/* On a change, the new winner's tag pops in. */
+.rc-row.is-won .rc-word {
+  animation: rc-pop 0.35s var(--lp-ease) 0.15s backwards;
+}
+
+[data-reveal="wait"] .rc-row .rc-word {
+  animation: none;
+}
+
+@keyframes rc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+/* The result line and its label: a short blur cross-fade. */
+.rc-say .rc-swap {
+  display: block;
+}
+
+.rc-swap {
+  animation: rc-swap 0.35s var(--lp-ease) both;
+}
+
+@keyframes rc-swap {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+/* The big number rolls up after the bars have run. */
+.rc-big .odo-roll {
+  --odo-at: 0.85s;
+}
+
+[data-reveal="wait"] .rc-result {
+  opacity: 0;
+}
+
+.rc-result {
+  transition: opacity 0.5s var(--lp-ease) 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-seg-on,
+  .rc-swap,
+  .rc-row.is-won .rc-word {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Escrow: the sum plays left to right ---------- */
+
+.cm-op {
+  transition: opacity 0.5s var(--lp-ease);
+  transition-delay: calc(var(--i) * 140ms + 0.2s);
+}
+
+[data-reveal="wait"] .cm-op {
+  opacity: 0;
+}
+
+.cm .odo-roll {
+  --odo-at: calc(var(--i, 0) * 140ms + 0.3s);
+}
+
+/* ---------- Agent console: each call, then its answer ---------- */
+
+.cx-out {
+  transition:
+    opacity 0.35s var(--lp-ease),
+    filter 0.35s var(--lp-ease);
+  transition-delay: calc(0.55s + var(--i) * 0.32s);
+}
+
+[data-reveal="wait"] .cx-out {
+  opacity: 0;
+  filter: blur(3px);
+}
+
+/* The hold lands with step two ("hold 2.000 USDG"). */
+.cx-meter-fill {
+  transition-delay: 0.87s;
+}
+
+.cx-done {
+  transition:
+    opacity 0.4s var(--lp-ease) 1.75s,
+    transform 0.4s var(--lp-ease) 1.75s;
+}
+
+[data-reveal="wait"] .cx-done {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.cx-done path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s var(--lp-ease) 1.9s;
+}
+
+[data-reveal="wait"] .cx-done path {
+  stroke-dashoffset: 1;
+}
+
+.cx-steps.is-swap .cx-out {
+  animation: cx-out 0.3s var(--lp-ease) both;
+  animation-delay: calc(var(--i) * 110ms + 0.15s);
+}
+
+@keyframes cx-out {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal="wait"] .cx-out {
+    filter: none;
+  }
+
+  .lp [data-reveal="wait"] .cx-done path {
+    stroke-dashoffset: 0;
+  }
+
+  .cx-steps.is-swap .cx-out {
+    animation: none;
+  }
+}
+
+/* ---------- Provider steps: in reading order, gaps shrinking ---------- */
+
+.pv-steps li {
+  transition:
+    opacity 0.5s var(--lp-ease),
+    transform 0.6s var(--lp-ease);
+  transition-delay: calc(0.1s + var(--i) * 80ms - var(--i) * var(--i) * 6ms);
+}
+
+[data-reveal="wait"] .pv-steps li {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+/* ---------- FAQ: the answer opens and closes, no jump ---------- */
+
+.lp-faq-list {
+  interpolate-size: allow-keywords;
+}
+
+.lp-faq-item::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  transition:
+    block-size 0.28s var(--lp-ease),
+    content-visibility 0.28s allow-discrete;
+}
+
+.lp-faq-item[open]::details-content {
+  block-size: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-faq-item::details-content {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   v24 Text and rates (2026-12-20). The user pointed at the Bijak Memilih
+   text motion, not its look. Measured there (Framer): text blocks rise
+   100 px into place on a soft spring (stiffness 400, damping 80, about
+   0.9 s, no bounce), heading first, then 0.1 s steps; the hero swaps its
+   big figure every 2 s on a stiffer spring (500 / 60). Here: headings rise
+   word by word out of their own line (a mask, so nothing travels through
+   other text), the rest follows in 80 to 100 ms steps; figures that change
+   slide up into a slot. And section 4 is a rate chart: deadline tabs, one
+   bar per model with its maker's logo.
+   ========================================================================== */
+
+/* ---------- Words out of their line (Words.tsx) ---------- */
+
+/* Padding gives descenders and accents room inside the mask; the negative
+   margin hands that space back, so lines sit where they did. */
+.sw {
+  display: inline-block;
+  overflow: clip;
+  padding: 0.08em 0 0.16em;
+  margin: -0.08em 0 -0.16em;
+  vertical-align: top;
+}
+
+.sw-i {
+  display: inline-block;
+  transition: transform 0.9s var(--lp-ease);
+  transition-delay: calc(var(--w, 0) * 40ms);
+}
+
+[data-reveal="wait"] .sw-i {
+  transform: translateY(110%);
+}
+
+@keyframes lp-word {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+/* Words keep the heading's weight. An older rule makes every span in a
+   section heading 600 (.lp-h2 span); the split words are spans too, so
+   without this the headings turned heavier than before. */
+.lp-h2 .sh-words,
+.lp-h2 .sw,
+.lp-h2 .sw-i {
+  font-weight: inherit;
+}
+
+/* The heading no longer fades or travels as a block; its words do. */
+[data-reveal="wait"].sh .sh-lead {
+  opacity: 1;
+  transform: none;
+}
+
+/* The rest in steps after the words, travelling a little further than v22. */
+.sh .sh-text,
+.sh .sh-link,
+.sh .sh-facts > div {
+  transition:
+    opacity 0.7s var(--lp-ease),
+    transform 0.9s var(--lp-ease);
+}
+
+.sh .sh-text {
+  transition-delay: 0.28s;
+}
+
+.sh .sh-link {
+  transition-delay: 0.36s;
+}
+
+.sh .sh-facts > div:nth-child(1) {
+  transition-delay: 0.4s;
+}
+
+.sh .sh-facts > div:nth-child(2) {
+  transition-delay: 0.48s;
+}
+
+.sh .sh-facts > div:nth-child(3) {
+  transition-delay: 0.54s;
+}
+
+[data-reveal="wait"].sh .sh-text {
+  transform: translateY(20px);
+}
+
+[data-reveal="wait"].sh .sh-link,
+[data-reveal="wait"].sh .sh-facts > div {
+  transform: translateY(16px);
+}
+
+/* ---------- 4. Rates: deadline tabs, a bar per model ---------- */
+
+.rt {
+  /* Rows and the axis share these columns: logo, name, bar, figure. */
+  --rt-cols: 32px minmax(0, 10rem) minmax(0, 1fr) 3.5rem;
+  margin-top: clamp(32px, 4vw, 48px);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid var(--line-2);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.rt-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.rt-top .rt-more {
+  margin-top: 0;
+}
+
+.rt-pick {
+  margin: 0;
+}
+
+/* Number and saving side by side in one cell (the cells are grids). */
+.rt-seg .au-opt span,
+.rt-seg .rc-seg-on span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rt-tab-cut {
+  color: var(--pink-ink);
+  font-size: 12px;
+}
+
+.rc-seg-on .rt-tab-cut {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/* A changed figure or label slides up into its slot (the reference's swap). */
+.rt-slot-box {
+  display: block;
+  overflow: clip;
+}
+
+.rt-slot {
+  display: inline-block;
+  animation: rt-slot 0.45s var(--lp-ease) both;
+}
+
+@keyframes rt-slot {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.rt-rows {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rt-row {
+  display: grid;
+  grid-template-columns: var(--rt-cols);
+  align-items: center;
+  column-gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.rt-logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+/* A light tile in dark too: the Qwen and Meta blues need it. */
+[data-theme="dark"] .rt-logo {
+  border-color: transparent;
+  background: #ededed;
+}
+
+.rt-logo img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.rt-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.rt-track {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-3);
+}
+
+/* The bar is clipped, not scaled, so its round end keeps its shape. */
+.rt-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 32%, transparent);
+  clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0 round 6px);
+  transition: clip-path 0.6s var(--lp-ease-io);
+  transition-delay: calc(0.25s + var(--i) * 70ms);
+}
+
+.rt.is-touched .rt-bar {
+  transition-delay: calc(var(--i) * 40ms);
+}
+
+.rt-row.is-best .rt-bar {
+  background: var(--pink);
+}
+
+.rt-row.is-off .rt-track {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.rt-row.is-off .rt-name,
+.rt-row.is-off .rt-logo {
+  opacity: 0.55;
+}
+
+.rt-row .rt-name,
+.rt-row .rt-logo {
+  transition: opacity 0.3s var(--lp-ease);
+}
+
+.rt-val {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rt-row.is-best .rt-val {
+  color: var(--pink-ink);
+}
+
+.rt-none {
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.rt-axis {
+  display: grid;
+  grid-template-columns: var(--rt-cols);
+  column-gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* The unit sits left of the scale, where a reader looks for it. */
+.rt-unit {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  justify-self: end;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.rt-axis-in {
+  position: relative;
+  grid-column: 3;
+  grid-row: 1;
+  height: 16px;
+}
+
+.rt-axis-in span {
+  position: absolute;
+  top: 0;
+  left: calc(var(--t) * 100%);
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 16px;
+  transform: translateX(-50%);
+}
+
+.rt-axis-in span:first-child {
+  transform: none;
+}
+
+.rt-axis-in span:last-child {
+  transform: translateX(-100%);
+}
+
+/* First view: the controls, then rows rise in turn, then each bar grows and
+   its figure rolls up from zero. */
+.rt-top,
+.rt-row {
+  transition:
+    opacity 0.6s var(--lp-ease),
+    transform 0.9s var(--lp-ease);
+}
+
+.rt-row {
+  transition-delay: calc(0.1s + var(--i) * 60ms);
+}
+
+[data-reveal="wait"] .rt-top {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+[data-reveal="wait"] .rt-row {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+[data-reveal="wait"] .rt-bar {
+  clip-path: inset(0 100% 0 0 round 6px);
+}
+
+.rt-row .odo-roll {
+  --odo-at: calc(0.3s + var(--i) * 70ms);
+}
+
+@media (max-width: 640px) {
+  .rt-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rt-top .rt-more {
+    align-self: flex-start;
+  }
+
+  .rt-seg {
+    display: grid;
+    width: 100%;
+  }
+
+  .rt-seg .au-opt span {
+    padding: 0 8px;
+  }
+
+  .rt-tab-cut {
+    display: none;
+  }
+
+  .rt-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 10px 0;
+  }
+
+  .rt-name {
+    font-size: 14px;
+  }
+
+  .rt-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rt-axis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rt-axis-in {
+    grid-column: 1;
+  }
+
+  .rt-unit {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-slot {
+    animation: none;
+  }
+
+  .rt-bar {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   v25 Intro (2026-12-20). The first open of the landing in a session: the
+   mark rises over a horizon line, then flies into its place in the nav
+   while the cover fades and the hero starts (Intro.tsx; the head script in
+   layout.tsx sets html[data-intro]). About 2.1 s, played once, skipped by
+   any click, key, scroll or touch, never with reduced motion. Rise: 0.9 s
+   --lp-ease (arriving), a short rest, then the flight: 0.8 s --lp-ease-io
+   (moving across). Slowed from 1.3 s on user feedback ("terlalu cepat").
+   ========================================================================== */
+
+.intro {
+  display: none;
+}
+
+:root[data-intro] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+}
+
+.intro-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: opacity 0.6s var(--lp-ease);
+}
+
+.intro-stage {
+  position: relative;
+}
+
+.intro-fly {
+  transition: transform 0.8s var(--lp-ease-io);
+}
+
+/* The horizon: below its line the sun is hidden. */
+.intro-sky {
+  overflow: clip;
+}
+
+.intro-mark {
+  display: block;
+}
+
+.intro-sun {
+  animation: intro-rise 0.9s var(--lp-ease) 0.2s both;
+}
+
+.intro-line {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 176px;
+  height: 1.5px;
+  margin-left: -88px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text) 24%, transparent);
+  animation: intro-line 0.6s var(--lp-ease) both;
+}
+
+@keyframes intro-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes intro-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Flight: the cover lets go of the pointer and fades; the sun, fully up by
+   now, leaves the horizon and lands on the mark in the nav. */
+:root[data-intro="out"] .intro {
+  pointer-events: none;
+}
+
+:root[data-intro="out"] .intro-bg {
+  opacity: 0;
+}
+
+:root[data-intro="out"] .intro-sky {
+  overflow: visible;
+}
+
+:root[data-intro="out"] .intro-fly {
+  transform: translate(var(--intro-x, 0px), var(--intro-y, 0px)) scale(var(--intro-s, 1));
+}
+
+:root[data-intro="out"] .intro-line {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Cut short: everything fades at once. */
+:root[data-intro="skip"] .intro {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+/* The mark in the nav waits until the flying one lands on it. */
+:root[data-intro="on"] .lp-nav .brand-link .mark-swap,
+:root[data-intro="out"] .lp-nav .brand-link .mark-swap {
+  opacity: 0;
+}
+
+/* The hero waits under the cover and starts as it lifts. */
+:root[data-intro="on"] .lp-open,
+:root[data-intro="on"] .lp-open * {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   v26 Phone menu (2026-12-20). The user asked for the menu to stay a sidebar
+   on phones: no drop-down from the top, no bottom sheet. Landing (up to
+   1080 px) and app (under 768 px) share it: a panel from the left edge under
+   the bar, like the app's desktop rail, over a dimmed page. Opening: 0.4 s on
+   the drawer curve (Kowalski's --ease-drawer). Closing is quicker, 0.26 s.
+   The panel stays mounted (LpNav.tsx, AppShell.tsx) so it can slide out;
+   inert keeps it out of reach while closed. Reduced motion: a short fade.
+   ========================================================================== */
+
+.lp-menu,
+.lp-menu-scrim {
+  --lp-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.lp-menu-scrim {
+  position: fixed;
+  inset: 60px 0 0;
+  z-index: 38;
+  background: color-mix(in srgb, #000000 28%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.26s ease,
+    visibility 0s linear 0.26s;
+}
+
+[data-theme="dark"] .lp-menu-scrim {
+  background: color-mix(in srgb, #000000 55%, transparent);
+}
+
+.lp-menu {
+  position: fixed;
+  top: 60px;
+  bottom: 0;
+  left: 0;
+  z-index: 39;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(320px, 86vw);
+  padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.26s var(--lp-drawer),
+    box-shadow 0.26s ease,
+    visibility 0s linear 0.26s;
+}
+
+.lp-menu[data-open] {
+  transform: none;
+  visibility: visible;
+  box-shadow: 16px 0 40px -24px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.4s var(--lp-drawer),
+    box-shadow 0.4s ease,
+    visibility 0s;
+}
+
+.lp-menu-scrim[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s;
+}
+
+/* The page under an open menu stays put. The gutter is kept so a narrow
+   desktop window does not shift sideways when its scrollbar goes away. */
+@media (max-width: 1080px) {
+  :root {
+    scrollbar-gutter: stable;
+  }
+
+  :root:has(.lp-menu[data-open]) {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1081px) {
+  .lp-menu,
+  .lp-menu-scrim {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-menu {
+    transform: none;
+    opacity: 0;
+    transition:
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+
+  .lp-menu[data-open] {
+    opacity: 1;
+    transition:
+      opacity 0.2s ease,
+      visibility 0s;
+  }
+}
+
+/* ==========================================================================
+   v27 Where you are (2026-12-20). The nav marks the section being read
+   (LpNav.tsx): its link turns to ink and a 2 px line on the bar's bottom
+   edge slides under it, 0.45 s --lp-ease-io (it moves across). The line
+   spans the row and clip-path cuts it to the text's width: an earlier
+   1 px bar scaled with scaleX blurred its ends into a slant. It fades in
+   and out over the opening and the closing strip. The phone
+   sidebar marks the same link with the hover fill.
+   ========================================================================== */
+
+/* Full bar height, so the line can sit on the bar's bottom edge. */
+.lp-nav-links {
+  position: relative;
+  align-self: stretch;
+}
+
+.lp-nav-mark {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 2px;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition:
+    clip-path 0.45s var(--lp-ease-io),
+    opacity 0.2s ease;
+}
+
+.lp-nav-mark[data-on] {
+  opacity: 1;
+}
+
+.lp-nav-links a[aria-current],
+.lp-menu a[aria-current] {
+  color: var(--text);
+}
+
+.lp-menu a[aria-current] {
+  background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-nav-mark {
+    transition: opacity 0.2s ease;
+  }
 }

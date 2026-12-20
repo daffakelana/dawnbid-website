@@ -10,7 +10,7 @@ import { TokenRows, type Token } from "@/components/ds/TokenRows";
 import { MotionDemo } from "@/components/ds/MotionDemo";
 import { DeadlinePicker } from "@/components/ds/DeadlinePicker";
 
-const DESCRIPTION = "The logo, colours, type, banners and launch video that make Dawnbid look like Dawnbid.";
+const DESCRIPTION = "The logo, colours, type, banners and videos that make Dawnbid look like Dawnbid.";
 
 export const metadata: Metadata = {
   title: "Design system · Dawnbid",
@@ -106,8 +106,15 @@ const SHARE = [
   { k: "Green", v: 2, c: "var(--brand)" },
 ];
 
-// The brand faces. The site's interface text is Inter, which is left out here on purpose.
+// Every face the site sets, most used first. Satoshi is only the wordmark,
+// but the logo needs it.
 const FAMILIES = [
+  {
+    name: "Inter",
+    role: "Headings, text, buttons",
+    src: "Google Fonts, SIL OFL. Bundled with the site.",
+    cls: "ds-f-sans",
+  },
   {
     name: "Palatino Linotype",
     role: "Titles and banners",
@@ -401,6 +408,24 @@ export default function DesignSystem() {
                       <figcaption className="ds-stage-bar">
                         <span>Launch video · music and voice</span>
                         <Download file="/brand/video/dawnbid-launch.mp4" />
+                      </figcaption>
+                    </figure>
+                  </Sub>
+                  <Sub title="App demo" aside={<span className="ds-size mono">1920 × 1080 · 0:36</span>}>
+                    <figure className="ds-stage">
+                      <video
+                        className="ds-video"
+                        src="/brand/video/dawnbid-app-demo.mp4"
+                        poster="/brand/video/dawnbid-app-demo-poster.jpg"
+                        width={1920}
+                        height={1080}
+                        controls
+                        playsInline
+                        preload="none"
+                      />
+                      <figcaption className="ds-stage-bar">
+                        <span>App demo · music, voice and clicks</span>
+                        <Download file="/brand/video/dawnbid-app-demo.mp4" />
                       </figcaption>
                     </figure>
                   </Sub>

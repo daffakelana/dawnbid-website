@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { introScript } from "@/components/lp/intro-script";
 
 // Mentha sets all text in Inter and code in Paper Mono.
 const sans = Inter({
@@ -44,7 +45,9 @@ export const viewport: Viewport = {
 // The page starts light; dark only after a click on the theme toggle. The key
 // is "-v2" so choices saved while dark was the default no longer apply.
 // Theme and logo choice, put back before the first paint (no flash, no swap animation on load).
-const themeScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem("dawnbid-theme-v2");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);var l=localStorage.getItem("dawnbid-logo");if(l==="fold"||l==="burst")d.setAttribute("data-logo",l)}catch(e){}})()`;
+// It also decides the landing intro (components/lp/Intro.tsx): only on "/", without a #section
+// link, once per browser session, and never with reduced motion.
+const themeScript = `(function(){try{var d=document.documentElement,t=localStorage.getItem("dawnbid-theme-v2");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);var l=localStorage.getItem("dawnbid-logo");if(l==="fold"||l==="burst")d.setAttribute("data-logo",l);if(location.pathname==="/"&&!location.hash&&!sessionStorage.getItem("dawnbid-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){sessionStorage.setItem("dawnbid-intro","1");d.setAttribute("data-intro","on");${introScript}}}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

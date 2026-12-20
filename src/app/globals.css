@@ -804,3 +804,20 @@ code,
   line-height: 1;
   letter-spacing: -0.02em;
 }
+
+/* Theme switch (ThemeToggle in Header.tsx): the new theme grows as a circle
+   from the button over a still picture of the old page, as in Telegram. The
+   circle itself is animated from script (it starts at the button); here the
+   default cross-fade is turned off, and so are the page's own colour
+   transitions, so the new side is drawn in its final colours at once. */
+:root.vt-theme::view-transition-old(root),
+:root.vt-theme::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.vt-theme *,
+:root.vt-theme *::before,
+:root.vt-theme *::after {
+  transition: none !important;
+}

@@ -12,6 +12,10 @@ import { AgentConsole } from "@/components/lp/AgentConsole";
 import { StartCta } from "@/components/lp/StartCta";
 import { FloatGroup, FloatStill } from "@/components/lp/Float3D";
 import { HeroRender } from "@/components/lp/HeroRender";
+import { Odometer } from "@/components/lp/Odometer";
+import { RateChart } from "@/components/lp/RateChart";
+import { Words } from "@/components/lp/Words";
+import { Intro } from "@/components/lp/Intro";
 
 // The worked example from whitepaper §8, exact. The coin stacks round to whole coins.
 const COINS = [
@@ -64,6 +68,8 @@ export default function Home() {
       </a>
 
       <LpNav />
+      {/* After the nav: its script measures where the nav mark sits. */}
+      <Intro />
 
       <main id="main" className="lp">
         {/* 1. Opening: the job, taken apart */}
@@ -71,10 +77,25 @@ export default function Home() {
           <div className="lp-copy">
             <a href="#auction" className="lp-chip">
               <span>Example auction</span>
-              <span className="lp-chip-v mono">1.575 USDG ›</span>
+              {/* The budget, then bid A, then bid B: the price falls as bids come in. */}
+              <span className="lp-chip-v mono">
+                <Odometer value="1.575" from={["2.000", "1.890"]} /> USDG ›
+              </span>
             </a>
-            <h1 id="open-title" className="lp-title">
-              Set your price. Set your deadline. <span className="lp-accent">Let compute compete.</span>
+            {/* Words rise from under the line one after another (Words.tsx); the
+                heading keeps the whole sentence as its name. */}
+            <h1 id="open-title" className="lp-title" aria-label="Set your price. Set your deadline. Let compute compete.">
+              <span aria-hidden="true">
+                <span className="lp-t1">
+                  <Words text="Set your price." />
+                </span>{" "}
+                <span className="lp-t2">
+                  <Words text="Set your deadline." start={3} />
+                </span>{" "}
+                <span className="lp-accent">
+                  <Words text="Let compute compete." start={6} />
+                </span>
+              </span>
             </h1>
             <p className="lp-context">
               GPU providers bid to run your AI batch. The cheapest one that finishes on time wins.
@@ -123,7 +144,7 @@ export default function Home() {
               {COINS.map((c, i) => (
                 <Fragment key={c.k}>
                   {i > 0 && (
-                    <span className="cm-op" aria-hidden="true">
+                    <span className="cm-op" aria-hidden="true" style={{ "--i": i - 0.5 } as CSSProperties}>
                       {i === 1 ? "=" : "+"}
                     </span>
                   )}
@@ -131,7 +152,7 @@ export default function Home() {
                     <FloatStill name={`coins-${c.tone || "fund"}`} alt={`A stack of ${c.n} coins`} className="r3-coin" />
                     <figcaption>
                       <span className="cm-v num">
-                        {c.v} <span className="cm-unit">USDG</span>
+                        <Odometer value={c.v} roll /> <span className="cm-unit">USDG</span>
                       </span>
                       <span className="cm-k">{c.k}</span>
                     </figcaption>
@@ -146,7 +167,19 @@ export default function Home() {
           </Reveal>
         </section>
 
-        {/* 4. What you send: picture first, words second */}
+        {/* 4. Rates: pick a deadline, every model redraws */}
+        <section id="rates" className="lp-sec" aria-labelledby="rates-title">
+          <SectionHead
+            id="rates-title"
+            title="More time, lower rates."
+            dim="Providers fill idle hours with long-deadline batches, so they bid lower."
+            wide
+            className="sh-stack"
+          />
+          <RateChart />
+        </section>
+
+        {/* 5. What you send: picture first, words second */}
         <section id="how" className="lp-sec" aria-labelledby="how-title">
           <div className="lp-split lp-split-flip">
             <FloatGroup className="r3-file">
@@ -167,7 +200,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. Scripts and agents: a dark band across the page */}
+        {/* 6. Scripts and agents: a dark band across the page */}
         <section id="stack" className="lp-sec lp-band" data-theme="dark" aria-labelledby="stack-title">
           <div className="lp-band-in">
             <div className="st-head">
@@ -178,7 +211,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 6. The other side: the rack, then the steps */}
+        {/* 7. The other side: the rack, then the steps */}
         <section id="providers" className="lp-sec" aria-labelledby="providers-title">
           <div className="lp-split lp-split-flip">
             <FloatGroup className="r3-prov">
@@ -189,24 +222,26 @@ export default function Home() {
             </FloatGroup>
             <div className="pv">
               <SectionHead id="providers-title" title="Got idle GPUs?" dim="Bid on batches, get paid in USDG." />
-              <ol className="pv-steps">
-                {PROVIDER_STEPS.map((s, i) => (
-                  <li key={s.t} style={{ "--i": i } as CSSProperties}>
-                    <span className="pv-n num" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <h3 className="pv-t">{s.t}</h3>
-                      <p className="pv-d">{s.d}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <Reveal className="pv-list" threshold={0.3}>
+                <ol className="pv-steps">
+                  {PROVIDER_STEPS.map((s, i) => (
+                    <li key={s.t} style={{ "--i": i } as CSSProperties}>
+                      <span className="pv-n num" aria-hidden="true">
+                        {i + 1}
+                      </span>
+                      <div>
+                        <h3 className="pv-t">{s.t}</h3>
+                        <p className="pv-d">{s.d}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </Reveal>
             </div>
           </div>
         </section>
 
-        {/* 7. Questions */}
+        {/* 8. Questions */}
         <section id="faq" className="lp-sec" aria-labelledby="faq-title">
           <div className="lp-faq">
             <SectionHead id="faq-title" title="Questions" dim="before you fund a batch." />
@@ -224,7 +259,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 8. Continue */}
+        {/* 9. Continue */}
         <section id="start" className="lp-sec go-strip" aria-labelledby="start-title">
           <StartCta />
         </section>

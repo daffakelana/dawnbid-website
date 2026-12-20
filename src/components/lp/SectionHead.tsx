@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Reveal } from "./Reveal";
+import { Words, wordCount } from "./Words";
 
 export type Fact = { v: string; k: string };
 
@@ -31,9 +32,27 @@ export function SectionHead({
   return (
     <Reveal className={`lp-head sh${wide ? " lp-head-wide" : ""} ${className}`} threshold={0.25}>
       <span className="sh-tick" aria-hidden="true" />
-      <h2 id={id} className="lp-h2 sh-lead">
-        {title} {dim && <span className="dim">{dim}</span>}
-      </h2>
+      {typeof title === "string" && (dim === undefined || typeof dim === "string") ? (
+        // Plain strings: the words rise one after another. The heading keeps
+        // its full text as its name; the split copy is hidden from readers.
+        <h2 id={id} className="lp-h2 sh-lead" aria-label={dim ? `${title} ${dim}` : title}>
+          <span aria-hidden="true" className="sh-words">
+            <Words text={title} />
+            {dim && (
+              <>
+                {" "}
+                <span className="dim">
+                  <Words text={dim} start={wordCount(title)} />
+                </span>
+              </>
+            )}
+          </span>
+        </h2>
+      ) : (
+        <h2 id={id} className="lp-h2 sh-lead">
+          {title} {dim && <span className="dim">{dim}</span>}
+        </h2>
+      )}
       {text && <p className="lp-p sh-text">{text}</p>}
       {link &&
         (link.href.startsWith("#") ? (

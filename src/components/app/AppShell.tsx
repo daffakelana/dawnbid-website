@@ -181,9 +181,12 @@ function AppNav({ path }: { path: string | null }) {
   const running = useRunning();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    // Into the sidebar, so a keyboard user starts on its first link.
+    menu.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
@@ -224,28 +227,33 @@ function AppNav({ path }: { path: string | null }) {
             </button>
           </div>
         </div>
-        {open && (
-          <nav id="ap-menu" aria-label="App" className="lp-menu ap-pmenu">
-            {GROUPS.map((g, i) => (
-              <Fragment key={i}>
-                {i > 0 && <span className="ap-pmenu-sep" aria-hidden="true" />}
-                {g.map((it) => (
-                  <NavLink key={it.href} item={it} path={path} running={running} className="ap-pmenu-a" />
-                ))}
-              </Fragment>
-            ))}
-            <span className="ap-pmenu-sep" aria-hidden="true" />
-            <Link href="/" className="ap-pmenu-a">
-              <NavIcon name="site" />
-              <span className="ap-nl-label">Back to the site</span>
-            </Link>
-            <div className="ap-menu-theme">
-              <span>Theme</span>
-              <ThemeToggle />
-            </div>
-          </nav>
-        )}
       </header>
+      {/* Phones: the same sidebar as on a desktop, slid in from the left under
+          the bar (landing.css "Phone menu"). Mounted while closed so it can
+          slide out; inert keeps it out of reach. */}
+      <div className="lp-menu-scrim ap-pmenu-scrim" data-open={open || undefined} aria-hidden="true" onClick={() => {
+          setOpen(false);
+          btn.current?.focus();
+        }} />
+      <nav ref={menu} id="ap-menu" aria-label="App" className="lp-menu ap-pmenu" data-open={open || undefined} inert={!open}>
+        {GROUPS.map((g, i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className="ap-pmenu-sep" aria-hidden="true" />}
+            {g.map((it) => (
+              <NavLink key={it.href} item={it} path={path} running={running} className="ap-pmenu-a" />
+            ))}
+          </Fragment>
+        ))}
+        <span className="ap-pmenu-sep" aria-hidden="true" />
+        <Link href="/" className="ap-pmenu-a">
+          <NavIcon name="site" />
+          <span className="ap-nl-label">Back to the site</span>
+        </Link>
+        <div className="ap-menu-theme">
+          <span>Theme</span>
+          <ThemeToggle />
+        </div>
+      </nav>
       <Rail path={path} running={running} />
     </>
   );
