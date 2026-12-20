@@ -10,7 +10,7 @@ import { TokenRows, type Token } from "@/components/ds/TokenRows";
 import { MotionDemo } from "@/components/ds/MotionDemo";
 import { DeadlinePicker } from "@/components/ds/DeadlinePicker";
 
-const DESCRIPTION = "The logo, colours, type, banners and videos that make Dawnbid look like Dawnbid.";
+const DESCRIPTION = "The logo, colours, type, banners and video that make Dawnbid look like Dawnbid.";
 
 export const metadata: Metadata = {
   title: "Design system · Dawnbid",
@@ -393,24 +393,6 @@ export default function DesignSystem() {
               label: "Video",
               panel: (
                 <Sec id="video" title="Video">
-                  <Sub title="Launch" aside={<span className="ds-size mono">1920 × 1080 · 0:35</span>}>
-                    <figure className="ds-stage">
-                      <video
-                        className="ds-video"
-                        src="/brand/video/dawnbid-launch.mp4"
-                        poster="/brand/video/dawnbid-launch-poster.jpg"
-                        width={1920}
-                        height={1080}
-                        controls
-                        playsInline
-                        preload="none"
-                      />
-                      <figcaption className="ds-stage-bar">
-                        <span>Launch video · music and voice</span>
-                        <Download file="/brand/video/dawnbid-launch.mp4" />
-                      </figcaption>
-                    </figure>
-                  </Sub>
                   <Sub title="App demo" aside={<span className="ds-size mono">1920 × 1080 · 0:36</span>}>
                     <figure className="ds-stage">
                       <video
