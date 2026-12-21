@@ -6121,8 +6121,8 @@ html:has(.lp) body {
   position: relative;
   margin-top: clamp(80px, 11vw, 150px);
   padding: clamp(72px, 9vw, 120px) 0;
-  background: #0f0f0f;
-  box-shadow: 0 0 0 100vmax #0f0f0f;
+  background: #000000;
+  box-shadow: 0 0 0 100vmax #000000;
   clip-path: inset(0 -100vmax);
   color: var(--text);
 }
