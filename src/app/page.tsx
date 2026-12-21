@@ -200,9 +200,9 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 6. Scripts and agents: a dark band across the page */}
-        <section id="stack" className="lp-sec lp-band" data-theme="dark" aria-labelledby="stack-title">
-          <div className="lp-band-in">
+        {/* 6. Scripts and agents: heading row, then the console */}
+        <section id="stack" className="lp-sec" aria-labelledby="stack-title">
+          <div className="st-in">
             <div className="st-head">
               <SectionHead id="stack-title" title="Let your agent run it." dim="Inside limits you set." className="sh-stack" />
               <p className="st-side">Agents use MCP. Scripts use the HTTP API. Both stop at the limits in your policy.</p>

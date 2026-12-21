@@ -6116,21 +6116,10 @@ html:has(.lp) body {
   max-width: 560px;
 }
 
-/* ---------- 5. Agents: a dark band across the frame ---------- */
-.lp-band {
-  position: relative;
-  margin-top: clamp(80px, 11vw, 150px);
-  padding: clamp(72px, 9vw, 120px) 0;
-  background: #000000;
-  box-shadow: 0 0 0 100vmax #000000;
-  clip-path: inset(0 -100vmax);
-  color: var(--text);
-}
-
-.lp-band-in {
+/* ---------- 5. Agents: heading row, then the console, in the page colour ---------- */
+.st-in {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: clamp(32px, 4vw, 48px);
 }
 
@@ -6145,10 +6134,6 @@ html:has(.lp) body {
 
 .lp-head-center .sh-tick {
   display: none;
-}
-
-.lp-band .ag {
-  width: min(100%, 520px);
 }
 
 /* ---------- 6. Providers: rack left, steps right ---------- */
@@ -6256,11 +6241,6 @@ html:has(.lp) body {
   .cm-refunds {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* The band sits above the frame rails so it reads as one strip. */
-.lp-band {
-  z-index: 1;
 }
 
 .c3 {
@@ -6745,10 +6725,6 @@ html:has(.lp) body {
    v18 agents: heading row, then one wide console. Left pane: the same job
    sent by an agent or a script (tabs). Right pane: the policy it ran under.
    ========================================================================== */
-.lp-band .lp-band-in {
-  align-items: stretch;
-}
-
 .st-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
@@ -7276,31 +7252,6 @@ html:has(.lp) body {
   --c-side: var(--f3-g-l);
   --c-ring: var(--f3-g-r);
   --c-rim: var(--f3-g-r);
-}
-
-/* Same for the agents band: the rails pass through it instead of stopping. */
-.lp-band::before,
-.lp-band::after {
-  content: "";
-  display: block;
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  height: auto;
-  margin: 0;
-  background: #333333;
-  pointer-events: none;
-}
-
-.lp-band::before {
-  left: calc(var(--lp-rail) - var(--lp-pad));
-  right: auto;
-}
-
-.lp-band::after {
-  right: calc(var(--lp-rail) - var(--lp-pad));
-  left: auto;
 }
 
 /* ==========================================================================
