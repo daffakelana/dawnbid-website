@@ -16,6 +16,7 @@ import { LineHero } from "@/components/lp/LineHero";
 import { LpNav } from "@/components/lp/LpNav";
 import { SectionHead } from "@/components/lp/SectionHead";
 import { AgentConsole } from "@/components/lp/AgentConsole";
+import { Odometer } from "@/components/lp/Odometer";
 import { StartCta } from "@/components/lp/StartCta";
 import { Thread } from "@/components/lp/Thread";
 import { ProviderGlobe } from "@/components/lp/ProviderGlobe";
@@ -63,6 +64,13 @@ export default function Home() {
         {/* 1. Opening: three bids, one of them wins */}
         <section className="lp-open" aria-labelledby="open-title">
           <div className="lp-copy">
+            <a href="#auction" className="lp-chip">
+              <span>Example auction</span>
+              {/* The budget, then bid A, then bid B: the price falls as bids come in. */}
+              <span className="lp-chip-v mono">
+                <Odometer value="1.575" from={["2.000", "1.890"]} /> USDG <span aria-hidden="true">›</span>
+              </span>
+            </a>
             {/* Words rise from under the line one after another (Words.tsx); the
                 heading keeps the whole sentence as its name. */}
             <h1 id="open-title" className="lp-title" aria-label="Set your price. Set your deadline. Let compute compete.">
@@ -87,6 +95,9 @@ export default function Home() {
                 How it works
               </a>
             </div>
+            <a href="#stack" className="lp-aside">
+              Or let your agent post it over MCP <span aria-hidden="true">›</span>
+            </a>
           </div>
           <div className="lp-vis">
             <LineHero />

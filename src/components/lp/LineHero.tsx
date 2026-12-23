@@ -66,7 +66,8 @@ export function LineHero() {
           labels.forEach((l, i) => l.classList.toggle("is-on", i === now));
         }
         const gone = isOff("hero"); // the cards are on their way to the ring
-        const named = opened * (1 - clamp(thread.away * 6));
+        // The labels wait until the cards are far enough apart for them.
+        const named = clamp((opened - 0.7) / 0.3) * (1 - clamp(thread.away * 6));
         const poses: NonNullable<typeof thread.hero>["cards"] = [];
         // Bottom card first, so the ones above cover it.
         for (let i = 2; i >= 0; i--) {

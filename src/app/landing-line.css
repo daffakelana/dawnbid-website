@@ -177,6 +177,113 @@
   bottom: -8px;
 }
 
+/* The example's price above the title, and the way in for agents under the
+   buttons. The user asked for both back (2026-12-23). */
+.lp-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  transition: border-color 0.2s var(--lp-ease);
+}
+
+/* Taller to touch than to look at. */
+.lp-chip::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.lp-chip:hover {
+  border-color: var(--line-3);
+}
+
+.lp-chip > span {
+  padding: 4px 10px;
+}
+
+.lp-chip > .lp-chip-v {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0 5px 5px 0;
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+  font-size: 13px;
+}
+
+.lp-copy .lp-aside {
+  display: inline-block;
+  margin-top: 18px;
+  padding-block: 10px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: none;
+}
+
+.lp-aside span {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--text-3);
+  transition: transform 0.2s var(--lp-ease);
+}
+
+.lp-aside:hover span {
+  transform: translateX(2px);
+}
+
+@media (max-width: 350px) {
+  .lp-copy .lp-aside {
+    font-size: 15px;
+  }
+}
+
+.lp-open .lp-chip {
+  animation: lp-in-fade 0.5s var(--lp-ease) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-open .lp-aside {
+    --rise: 12px;
+    animation: lp-in-rise 0.9s var(--lp-ease) 540ms both;
+  }
+
+  /* One mint flash when the winning price lands (Odometer.tsx rolls it down). */
+  .lp-chip-v::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--pink);
+    opacity: 0;
+    pointer-events: none;
+    animation: lp-chip-ping 0.9s var(--lp-ease) 1.85s both;
+  }
+}
+
+@keyframes lp-chip-ping {
+  25% {
+    opacity: 0.22;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-open .lp-aside {
+    animation: lp-in-fade 0.4s ease both;
+  }
+
+  .lp-aside span {
+    transition: none;
+  }
+}
+
 /* ---------- 2. The auction by scrolling ---------- */
 
 .ln-zoom {
