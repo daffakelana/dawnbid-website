@@ -77,7 +77,7 @@ export function WalletPage() {
       <div className="ap-page">
         <PageHead title="Wallet" />
         <div className="wl-signin">
-          <Still name="coins-fund" className="wl-signin-art" />
+          <Still name="coins" className="wl-signin-art" />
           <div className="wl-signin-copy">
             <h2 className="ap-h2">Balances, holds and refunds.</h2>
             <div className="ap-actions">

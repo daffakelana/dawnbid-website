@@ -203,16 +203,21 @@ export function drawSolid(
 
 /* ---------- GPU ---------- */
 
-// The accelerator that slides out of a server: it stands on its contacts and
-// has no fans. A chip with its memory sits in the middle of a finned cooler.
-export const GPU = { L: 1.3, H: 0.66, D: 0.13 } as const;
-const GC = 0.2;
+// A graphics card that stands on its contacts: three fans in a shroud, the
+// cooler's fins behind it, a back plate, the power socket on top and the
+// bracket with its ports at one end.
+export const GPU = { L: 1.45, H: 0.6, D: 0.19 } as const;
+const gz: number = GPU.D;
+/** Where the shroud ends and where the back plate begins. */
+const Z_SHROUD = 0.06;
+const Z_BACK = -0.13;
 const G_OUT: [number, number][] = [
   [-GPU.L, -GPU.H],
   [-GPU.L, GPU.H],
-  [GPU.L - GC, GPU.H],
-  [GPU.L, GPU.H - GC],
-  [GPU.L, -GPU.H],
+  [GPU.L - 0.16, GPU.H],
+  [GPU.L, GPU.H - 0.16],
+  [GPU.L, -GPU.H + 0.16],
+  [GPU.L - 0.16, -GPU.H],
 ];
 const flat = (z: number, pts: readonly (readonly [number, number])[]): P3[] => pts.map(([x, y]): P3 => [x, y, z]);
 const boxXY = (x0: number, x1: number, y0: number, y1: number): [number, number][] => [
@@ -221,62 +226,107 @@ const boxXY = (x0: number, x1: number, y0: number, y1: number): [number, number]
   [x1, y1],
   [x1, y0],
 ];
-const G_TAB = boxXY(-0.72, 0.6, -GPU.H - 0.13, -GPU.H);
-const gz: number = GPU.D;
 const line2 = (x0: number, y0: number, x1: number, y1: number, z = gz): Line => ({ pts: [[x0, y0, z], [x1, y1, z]], close: false });
 const rect2 = (x0: number, x1: number, y0: number, y1: number, z = gz): Line => ({ pts: flat(z, boxXY(x0, x1, y0, y1)), close: true });
-const circle2 = (cx: number, cy: number, r: number, n = 40, z = gz): Line => ({
+const circle2 = (cx: number, cy: number, r: number, n = 48, z = gz): Line => ({
   pts: Array.from({ length: n }, (_, i): P3 => [cx + r * cos((i / n) * TAU), cy + r * sin((i / n) * TAU), z]),
   close: true,
 });
-const G_FINGERS = Array.from({ length: 15 }, (_, i) => line2(-0.65 + i * 0.085, -GPU.H - 0.11, -0.65 + i * 0.085, -GPU.H - 0.01, 0.03));
-const ROWS = [-0.27, 0, 0.27];
-const G_CHIP: Line[] = [
-  rect2(-0.62, 0.62, -0.47, 0.47),
-  rect2(-0.2, 0.2, -0.36, 0.36),
-  rect2(-0.13, 0.13, -0.29, 0.29),
-  ...[-1, 1].flatMap((side) => ROWS.map((y) => rect2(side * 0.43 - 0.11, side * 0.43 + 0.11, y - 0.1, y + 0.1))),
+const FANS = [-0.93, 0, 0.93];
+const FAN_R = 0.43;
+const G_FANS = FANS.map((x) => circle2(x, 0, FAN_R, 56));
+const G_HUBS = FANS.map((x) => circle2(x, 0, 0.12, 24));
+const G_INNER = FANS.flatMap((x) => [circle2(x, 0, FAN_R - 0.035, 56, gz - 0.03), circle2(x, 0, 0.07, 18)]);
+// The shroud closes the gaps between the fans with wedges.
+const wedge = (x: number, up: 1 | -1): Line => ({
+  pts: flat(gz, [
+    [x - 0.23, up * 0.53],
+    [x + 0.23, up * 0.53],
+    [x + 0.035, up * 0.17],
+    [x - 0.035, up * 0.17],
+  ]),
+  close: true,
+});
+const G_SHROUD: Line[] = [-0.465, 0.465].flatMap((x) => [wedge(x, 1), wedge(x, -1)]);
+const G_SEAMS: Line[] = [
+  { pts: flat(Z_SHROUD, G_OUT), close: true },
+  { pts: flat(Z_BACK, G_OUT), close: true },
 ];
-const G_FINS: Line[] = [
-  ...Array.from({ length: 9 }, (_, i) => line2(-1.18 + i * 0.058, -0.53, -1.18 + i * 0.058, 0.53)),
-  ...Array.from({ length: 7 }, (_, i) => line2(0.75 + i * 0.058, -0.53, 0.75 + i * 0.058, 0.53)),
-];
-// The wires between the memory and the chip.
-const G_WIRES: Line[] = [-1, 1].flatMap((side) => ROWS.flatMap((y) => [-0.05, 0, 0.05].map((d) => line2(side * 0.32, y + d, side * 0.2, y + d))));
+const G_FINS: Line[] = Array.from({ length: 46 }, (_, i): Line => {
+  const x = -1.38 + i * 0.058;
+  return { pts: [[x, GPU.H, Z_SHROUD], [x, GPU.H, Z_BACK]], close: false };
+});
+// Behind: the plate and the four screws around the chip; the fans show through it.
 const G_BACK: Line[] = [
-  rect2(-1.18, 1.02, -0.54, 0.54, -gz),
-  rect2(-0.36, 0.36, -0.36, 0.36, -gz),
-  line2(-0.36, -0.36, 0.36, 0.36, -gz),
-  line2(-0.36, 0.36, 0.36, -0.36, -gz),
-  ...[-0.36, 0.36].flatMap((x) => [-0.36, 0.36].map((y) => circle2(x, y, 0.05, 10, -gz))),
-  ...Array.from({ length: 6 }, (_, i) => line2(0.6 + i * 0.06, -0.3, 0.6 + i * 0.06, 0.3, -gz)),
+  rect2(-1.37, 1.3, -0.52, 0.52, -gz),
+  ...[-0.27, 0.27].flatMap((x) => [-0.27, 0.27].map((y) => circle2(x, y, 0.045, 10, -gz))),
 ];
-const G_PLATE = boxXY(-GPU.L - 0.05, -GPU.L, -GPU.H - 0.2, GPU.H + 0.09);
+const G_TAB = boxXY(-0.85, 0.35, -GPU.H - 0.13, -GPU.H);
+const G_FINGERS = Array.from({ length: 16 }, (_, i) => line2(-0.79 + i * 0.072, -GPU.H - 0.11, -0.79 + i * 0.072, -GPU.H - 0.01, 0.03));
+const G_POWER = boxXY(0.42, 0.78, GPU.H, GPU.H + 0.07);
+const G_PLATE = boxXY(-GPU.L - 0.05, -GPU.L, -GPU.H - 0.2, GPU.H + 0.1);
+const px = -GPU.L - 0.05;
+const port = (y0: number, y1: number, z0: number, z1: number): Line => ({
+  pts: [
+    [px, y0, z0],
+    [px, y1, z0],
+    [px, y1, z1],
+    [px, y0, z1],
+  ],
+  close: true,
+});
+const G_PORTS: Line[] = [
+  ...[-0.44, -0.2, 0.04, 0.28].map((y) => port(y, y + 0.17, -0.02, 0.09)),
+  ...Array.from({ length: 9 }, (_, i): Line => ({ pts: [[px, -0.44 + i * 0.11, -0.16], [px, -0.44 + i * 0.11, -0.07]], close: false })),
+];
+const BLADES = 9;
+let turned = { spin: NaN, lines: [] as Line[] };
+/** The blades at one angle; the cards of the ring turn together, so they share them. */
+function fanBlades(spin: number): Line[] {
+  if (turned.spin === spin) return turned.lines;
+  const lines = FANS.flatMap((x, k) => {
+    const dir = k === 1 ? -1 : 1; // the middle one turns the other way, as on real cards
+    return Array.from({ length: BLADES }, (_, n): Line => {
+      const a0 = (n / BLADES) * TAU + spin * dir;
+      const pts: P3[] = [];
+      for (let i = 0; i <= 8; i++) {
+        const r = mix(0.12, FAN_R - 0.045, i / 8);
+        const a = a0 + dir * (i / 8) ** 1.25 * 0.95;
+        pts.push([x + r * cos(a), r * sin(a), gz]);
+      }
+      return { pts, close: false };
+    });
+  });
+  turned = { spin, lines };
+  return lines;
+}
 
 export function drawGpu(
   g: G,
   cam: Camera,
-  o: { skin: Skin; pos?: P3; ry?: number; alpha?: number; fill?: number; /** Seconds, for the work that runs through the chip. */ beat?: number; shift?: number },
+  o: { skin: Skin; pos?: P3; ry?: number; alpha?: number; /** 0 to 1: how much of the front the winner's green has filled. */ fill?: number; /** Fan angle in radians. */ spin?: number; shift?: number },
 ) {
-  const { skin, pos = [0, 0, 0], ry = 0, alpha = 1, fill = 0, beat = 0, shift = 0 } = o;
+  const { skin, pos = [0, 0, 0], ry = 0, alpha = 1, fill = 0, spin = 0, shift = 0 } = o;
   if (alpha < 0.01) return;
   const P = placed(cam, pos, ry);
-  g.globalAlpha = alpha;
-  const face = flat(gz, G_OUT).map(P);
-  const front = area(face) > 0;
-  const plate = () => drawSolid(g, P, flat(gz + 0.05, G_PLATE), flat(-gz - 0.05, G_PLATE), { skin, alpha, width: 0.9 });
-  const tab = () => {
-    drawSolid(g, P, flat(0.03, G_TAB), flat(-0.03, G_TAB), { skin, alpha, width: 0.8 });
-    g.globalAlpha = alpha;
-    wires(g, P, G_FINGERS, skin.det);
-  };
+  const front = area(flat(gz, G_OUT).map(P)) > 0;
   const leftFirst = P([-GPU.L, 0, 0])[2] > P([GPU.L, 0, 0])[2];
-  tab();
+  const plate = () => {
+    drawSolid(g, P, flat(gz + 0.04, G_PLATE), flat(-gz - 0.02, G_PLATE), { skin, alpha, width: 0.95 });
+    if (leftFirst) return;
+    g.globalAlpha = alpha;
+    wires(g, P, G_PORTS, skin.det, 0.8);
+  };
+  const small = (outline: [number, number][], z: number) => drawSolid(g, P, flat(z, outline), flat(-z, outline), { skin, alpha, width: 0.85 });
+
+  small(G_TAB, 0.03);
+  g.globalAlpha = alpha;
+  wires(g, P, G_FINGERS, skin.det);
   if (leftFirst) plate();
   drawSolid(g, P, flat(gz, G_OUT), flat(-gz, G_OUT), { skin, alpha });
   g.globalAlpha = alpha;
   if (front && fill > 0) {
-    // The green enters at the bracket and runs to the cut corner.
+    // The green enters at the bracket and runs to the far end.
     const e = clamp(fill) * 2 * GPU.L - GPU.L;
     const part = G_OUT.map(([x, y]): [number, number] => [min(x, e), y]);
     const from = P([-GPU.L, 0, gz]);
@@ -288,23 +338,34 @@ export function drawGpu(
     g.fill();
     wires(g, P, [{ pts: flat(gz, G_OUT), close: true }], skin.edge, 1.05);
   }
+  // Seen from above, the fins show between the shroud and the back plate.
+  if (P([0, GPU.H, 0])[2] < P([0, -GPU.H, 0])[2]) wires(g, P, G_FINS, skin.det, 0.7);
+  const seam = (l: Line): Line => ({ pts: l.pts.slice(1, 4), close: false });
+  wires(g, P, G_SEAMS.map(seam), skin.edge, 0.75);
+  small(G_POWER, 0.08);
+  g.globalAlpha = alpha;
+
   if (front) {
-    const det = fill > 0.5 ? "#ffffffc0" : skin.det;
-    const strong = fill > 0.5 ? "#ffffff" : skin.edge;
-    wires(g, P, G_FINS, det);
-    // The rows of memory answer in turn.
-    const row = Math.floor(beat * 2.2) % 3;
-    const glow = 0.5 - 0.5 * cos(((beat * 2.2) % 1) * TAU);
-    for (const side of [-1, 1]) {
-      trace(g, flat(gz, boxXY(side * 0.43 - 0.11, side * 0.43 + 0.11, ROWS[row] - 0.1, ROWS[row] + 0.1)).map(P), true);
-      g.globalAlpha = alpha * glow * 0.75;
-      g.fillStyle = fill > 0.5 ? "#ffffff" : RAMP[2];
+    const won = fill > 0.5;
+    const det = won ? "#ffffffd0" : skin.det;
+    const strong = won ? "#ffffff" : skin.edge;
+    // The openings are a shade deeper than the shroud around them.
+    g.globalAlpha = alpha * (won ? 0.16 : 0.07);
+    g.fillStyle = won ? "#003d31" : skin.edge;
+    for (const f of G_FANS) {
+      trace(g, f.pts.map(P), true);
       g.fill();
     }
     g.globalAlpha = alpha;
-    wires(g, P, G_WIRES, det);
-    wires(g, P, G_CHIP, strong, 0.85);
-  } else if (area(flat(-gz, G_OUT).map(P)) < 0) wires(g, P, G_BACK, skin.det);
+    wires(g, P, G_SHROUD, det, 0.8);
+    wires(g, P, fanBlades(spin), strong, 0.75);
+    wires(g, P, G_INNER, det, 0.7);
+    wires(g, P, [...G_FANS, ...G_HUBS], strong, 1);
+  } else if (area(flat(-gz, G_OUT).map(P)) < 0) {
+    wires(g, P, fanBlades(spin), skin.hid, 0.75);
+    wires(g, P, [...G_FANS, ...G_HUBS], skin.det, 0.8);
+    wires(g, P, G_BACK, skin.det, 0.75);
+  }
   if (!leftFirst) plate();
   g.globalAlpha = 1;
 }

@@ -77,9 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 // browser only, so the server never knows it: until the browser has read it,
 // a gated page draws nothing but a loading line, never its content.
 const GATE_ART: Record<string, StillName> = {
-  "/app/wallet": "coins-fund",
-  "/app/providers": "provider-rack",
-  "/app/provider": "provider-rack",
+  "/app/wallet": "coins",
+  "/app/providers": "rack",
+  "/app/provider": "rack",
 };
 
 function Gate({ children }: { children: ReactNode }) {
@@ -92,7 +92,7 @@ function Gate({ children }: { children: ReactNode }) {
   if (s.session) return children;
 
   const item = ORDER.find((i) => i.match(path));
-  const art = (item && GATE_ART[item.href]) ?? "batch-file";
+  const art = (item && GATE_ART[item.href]) ?? "file";
   return (
     <div className="ap-page">
       <PageHead title={item?.label ?? "Sign in"} />

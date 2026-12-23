@@ -169,7 +169,7 @@ export function Compare() {
         <div className="ap-sec">
           <Empty
             title="Finish the batch first"
-            art="batch-file"
+            art="file"
             action={
               <Link href="/app/new" className="lp-btn lp-btn-primary">
                 Back to the batch

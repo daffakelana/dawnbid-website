@@ -68,7 +68,7 @@ function Totals({ s, now }: { s: ProviderState; now: number }) {
   return (
     <Section id="pd-total" title="Balance">
       {total === 0 ? (
-        <Empty art="coins-fund" title="No bond yet">
+        <Empty art="coins" title="No bond yet">
           Deposit USDG to start bidding.
         </Empty>
       ) : (

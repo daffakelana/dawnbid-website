@@ -63,7 +63,7 @@ export function Jobs() {
         <PageHead title="Jobs" />
         <Empty
           title="Sign in to see your jobs"
-          art="batch-file"
+          art="file"
           action={
             <button type="button" className="lp-btn" onClick={() => setSigning(true)}>
               <Icon name="wallet" />
@@ -82,7 +82,7 @@ export function Jobs() {
         <PageHead title="Jobs" />
         <Empty
           title="No jobs yet"
-          art="batch-file"
+          art="file"
           action={
             <>
               {newBatch}

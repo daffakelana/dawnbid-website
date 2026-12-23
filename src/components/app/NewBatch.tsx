@@ -419,7 +419,7 @@ function Pick({
           onFile(e.dataTransfer.files[0]);
         }}
       >
-        <Still name="batch-file" className="nb-drop-art" />
+        <Still name="file" className="nb-drop-art" />
         <div className="nb-drop-copy">
           <p className="nb-drop-title">Drop a .jsonl file</p>
           <p className="ap-note num">Up to {n(MAX_ROWS)} rows, 50 MiB</p>
@@ -480,7 +480,7 @@ function BatchSummary() {
   return (
     <div className="ap-stack nb-file-wrap">
       <div className="nb-file">
-        <Still name="batch-file" className="nb-file-art" />
+        <Still name="file" className="nb-file-art" />
         <div className="nb-file-text">
           <span className="nb-file-name">{b.fileName}</span>
           <span className="ap-note num">

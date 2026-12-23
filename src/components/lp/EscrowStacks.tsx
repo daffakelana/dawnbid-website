@@ -45,53 +45,25 @@ const { sin, cos, PI } = Math;
 const TAU = PI * 2;
 export const PITCH = 0.5;
 /** Height of one coin in a stack, as a part of its radius. */
-export const STEP = 0.17;
-const THICK = 0.15;
+export const STEP = 0.13;
+/** The coin itself is thinner than that, so a little air shows between two coins. */
+export const THICK = 0.05;
 
 type G = CanvasRenderingContext2D;
-type Glass = { body: [number, string][]; rim: [string, string]; line: string };
+type Glass = { body: string; rim: string; line: string };
 
-// Thin glass on the dark panel, drawn with the fine lines of the cards in the
-// opening: brighter where it curves away, one streak of light on the left, and
-// the far side of every coin showing through.
-export const SILVER: Glass = {
-  body: [
-    [0, "#e6efec57"],
-    [0.1, "#e6efec24"],
-    [0.24, "#ffffff4d"],
-    [0.36, "#e6efec14"],
-    [0.86, "#e6efec0f"],
-    [1, "#e6efec40"],
-  ],
-  rim: ["#ffffff4d", "#e6efec14"],
-  line: "#dfe8e5",
-};
-export const GREEN: Glass = {
-  body: [
-    [0, "#0cdda08c"],
-    [0.1, "#0cdda047"],
-    [0.24, "#7df3cf80"],
-    [0.36, "#0cdda033"],
-    [0.86, "#0cdda02b"],
-    [1, "#0cdda080"],
-  ],
-  rim: ["#7df3cf8c", "#0cdda033"],
-  line: "#6ff0ca",
-};
+// Thin glass on the dark panel: one flat, faint tone, so that the fine lines
+// carry the coin and not its shading. The far side shows through.
+export const SILVER: Glass = { body: "#e6efec14", rim: "#e6efec17", line: "#dfe8e5" };
+export const GREEN: Glass = { body: "#0cdda029", rim: "#0cdda02e", line: "#6ff0ca" };
 const PANEL = "#121816";
-
-const bodyOf = (g: G, m: Glass, x: number, r: number) => {
-  const paint = g.createLinearGradient(x - r, 0, x + r, 0);
-  for (const [at, c] of m.body) paint.addColorStop(at, c);
-  return paint;
-};
 
 /** The page font, read once: a canvas does not inherit it. */
 let family = "";
 
 /** Fills the current path as glass: what lies behind stays visible, but dimmer. */
-function glaze(g: G, paint: CanvasGradient, a: number) {
-  g.globalAlpha = a * 0.5;
+function glaze(g: G, paint: string, a: number) {
+  g.globalAlpha = a * 0.6;
   g.fillStyle = PANEL;
   g.fill();
   g.globalAlpha = a;
@@ -99,17 +71,30 @@ function glaze(g: G, paint: CanvasGradient, a: number) {
   g.fill();
 }
 
+/** The dollar sign of a coin, in outline and turned with it. */
+export function drawMark(g: G, line: string, x: number, y: number, r: number, wide: number, flat: number, a: number) {
+  g.globalAlpha = a * 0.85;
+  g.strokeStyle = line;
+  g.save();
+  g.translate(x, y);
+  g.scale(wide, flat);
+  family ||= getComputedStyle(g.canvas).fontFamily;
+  g.font = `500 ${r.toFixed(1)}px ${family}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineWidth = 1.2;
+  g.strokeText("$", 0, r * 0.05);
+  g.restore();
+}
+
 /** The top of a coin: a glass ring around an open middle with a dollar sign in outline. */
 function drawFace(g: G, m: Glass, x: number, y: number, r: number, flat: number, a: number) {
   const ry = r * flat;
-  const paint = g.createLinearGradient(x - r * 0.7, y - ry, x + r * 0.7, y + ry);
-  paint.addColorStop(0, m.rim[0]);
-  paint.addColorStop(1, m.rim[1]);
   g.globalAlpha = a;
   g.beginPath();
   g.ellipse(x, y, r, ry, 0, 0, TAU);
   g.ellipse(x, y, r * 0.78, ry * 0.78, 0, 0, TAU);
-  g.fillStyle = paint;
+  g.fillStyle = m.rim;
   g.fill("evenodd");
 
   g.strokeStyle = m.line;
@@ -124,50 +109,40 @@ function drawFace(g: G, m: Glass, x: number, y: number, r: number, flat: number,
   g.ellipse(x, y, r * 0.78, ry * 0.78, 0, 0, TAU);
   g.stroke();
 
-  g.globalAlpha = a * 0.85;
-  g.save();
-  g.translate(x, y);
-  g.scale(1, flat);
-  family ||= getComputedStyle(g.canvas).fontFamily;
-  g.font = `500 ${r.toFixed(1)}px ${family}`;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.lineWidth = 1.2;
-  g.strokeText("$", 0, r * 0.05);
-  g.restore();
+  drawMark(g, m.line, x, y, r, 1, flat, a);
 }
 
 /** No two coins of a stack lie exactly on top of each other. */
 const nudge = (i: number, r: number) => sin(i * 2.4) * r * 0.018;
 
-/** Coins standing on (at, y). `wave` lifts a coin and puts green light in it, 0 to 1. */
-export function drawStack(g: G, m: Glass, at: number, y: number, r: number, n: number, shown = n, wave: (i: number) => number = () => 0) {
+/** Coins standing on (at, y), all of one glass or each its own. `wave` lifts a coin and puts green light in it, 0 to 1. */
+export function drawStack(g: G, skin: Glass | ((i: number) => Glass), at: number, y: number, r: number, n: number, shown = n, wave: (i: number) => number = () => 0) {
   const ry = r * sin(PITCH);
   const thick = r * THICK;
-  const paint = bodyOf(g, m, at, r);
-  const coins: { x: number; base: number; up: number; v: number }[] = [];
+  const coins: { m: Glass; x: number; base: number; up: number; v: number }[] = [];
   for (let i = 0; i < n && shown > i; i++) {
     const v = clamp(shown - i);
     const up = wave(i);
-    coins.push({ x: at + nudge(i, r), base: y - i * r * STEP - up * r * 0.09 - (1 - v) ** 2 * r * 1.6, up, v });
+    const m = typeof skin === "function" ? skin(i) : skin;
+    coins.push({ m, x: at + nudge(i, r), base: y - i * r * STEP - up * r * 0.09 - (1 - v) ** 2 * r * 1.6, up, v });
   }
 
   // The far side first, so it shows through the near side.
   g.lineWidth = 0.75;
-  g.strokeStyle = m.line;
   for (const c of coins) {
+    g.strokeStyle = c.m.line;
     g.globalAlpha = c.v * 0.34;
     g.beginPath();
     g.ellipse(c.x, c.base - thick, r, ry, 0, PI, TAU);
     g.stroke();
   }
-  for (const { x, base, up, v } of coins) {
+  for (const { m, x, base, up, v } of coins) {
     const face = base - thick;
     g.beginPath();
     g.ellipse(x, base, r, ry, 0, 0, PI);
     g.ellipse(x, face, r, ry, 0, PI, 0, true);
     g.closePath();
-    glaze(g, paint, v);
+    glaze(g, m.body, v);
     if (up > 0.02) {
       g.globalAlpha = v * up * 0.6;
       g.fillStyle = "#0cdda0";
@@ -184,14 +159,14 @@ export function drawStack(g: G, m: Glass, at: number, y: number, r: number, n: n
     g.stroke();
   }
   const last = coins[coins.length - 1];
-  if (last) drawFace(g, m, last.x, last.base - thick, r, sin(PITCH), last.v);
+  if (last) drawFace(g, last.m, last.x, last.base - thick, r, sin(PITCH), last.v);
   g.globalAlpha = 1;
 }
 
-/** One coin turning over in the air: silver on the way up, green on the way down. */
-function drawFlip(g: G, x: number, y: number, r: number, turn: number) {
+/** One coin turning over in the air, of one glass on the way up and another on the way down. */
+export function drawFlip(g: G, x: number, y: number, r: number, turn: number, up = SILVER, down = GREEN) {
   const a = PITCH + turn * TAU;
-  const m = a > PI ? GREEN : SILVER;
+  const m = a > PI ? down : up;
   const flat = Math.abs(sin(a));
   const ry = r * flat;
   const off = r * THICK * cos(a);
@@ -201,7 +176,7 @@ function drawFlip(g: G, x: number, y: number, r: number, turn: number) {
   g.ellipse(x, Math.max(front, back), r, ry, 0, 0, PI);
   g.ellipse(x, Math.min(front, back), r, ry, 0, PI, TAU);
   g.closePath();
-  glaze(g, bodyOf(g, m, x, r), 1);
+  glaze(g, m.body, 1);
   g.strokeStyle = m.line;
   g.lineWidth = 0.9;
   g.globalAlpha = 0.8;

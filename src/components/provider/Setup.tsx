@@ -70,7 +70,7 @@ function Body({ openId, setOpenId }: { openId: string | null; setOpenId: (id: st
       <Section id="pd-pools" title="Your pools">
         {s.pools.length === 0 ? (
           <Empty
-            art="provider-rack"
+            art="rack"
             title="Start with one pool"
             action={
               <button type="button" className="lp-btn lp-btn-primary" onClick={() => setOpenId(newPoolDraft())}>

@@ -55,7 +55,7 @@ const STEP = 0.345;
 const UNIT = 0.3;
 export const TOWER = { X: 0.92, Z: 1.2, H: STEP * (UNITS - 1) + UNIT } as const;
 /** The opening on top that a GPU slides out of; it runs along the front. */
-export const SLOT = { Z: 0.47, X: 0.055 } as const;
+export const SLOT = { Z: 0.55, X: 0.085 } as const;
 const T_OUT = rounded(TOWER.X, TOWER.Z, 0.08);
 const front = -TOWER.X / 2;
 const onFront = (z0: number, z1: number, y0: number, y1: number): Line => ({
@@ -155,11 +155,11 @@ export const TOWERS: readonly P3[] = [
   [1.98, 0, 0.5],
 ];
 /** Size of a GPU inside its server; in the ring it is 1. */
-export const GPU_IN = 0.355;
+export const GPU_IN = 0.37;
 /** Middle of a GPU that has come out of server i, 0 (hidden) to 1 (all of it). */
 export const gpuAt = (i: number, out: number): P3 => [
   TOWERS[i][0],
-  TOWER.H + mix(-GPU.H - 0.1, GPU.H + 0.2, out) * GPU_IN,
+  TOWER.H + mix(-GPU.H - 0.12, GPU.H + 0.2, out) * GPU_IN,
   TOWERS[i][2],
 ];
 /** A camera for something smaller than its own drawing, standing at pos. */
@@ -168,9 +168,30 @@ export const sized = (cam: Camera, pos: P3, s: number): Camera => (p) => cam([p[
 /* ---------- Coins ---------- */
 
 const COIN = 0.54;
-const COIN_STEP = 0.125;
+const COIN_STEP = 0.08;
 const C_OUT = circle(COIN, 40);
 const C_RING = circle(COIN * 0.78, 36);
+/** One tone for the edge of a coin: a run from dark to light made it look thick. */
+const flatGreen = () => "#8be8c9";
+/** A dollar sign: to the right and up, in the units of the plate. */
+const bend = (y: number, from: number, to: number) =>
+  Array.from({ length: 13 }, (_, i): [number, number] => {
+    const a = ((from + ((to - from) * i) / 12) / 180) * PI;
+    return [0.14 * cos(a), y + 0.115 * sin(a)];
+  });
+const DOLLAR: [number, number][][] = [
+  [...bend(0.115, 28, 270), ...bend(-0.115, 90, -152)],
+  [
+    [0, 0.31],
+    [0, -0.31],
+  ],
+];
+/** Lays it flat at height y, upright for the viewer whichever way the plate is turned. */
+function dollar(cam: Camera, y: number): Line[] {
+  const [o, x, z] = ([[0, y, 0], [1, y, 0], [0, y, 1]] as P3[]).map((p) => cam(p)[0]);
+  const a = Math.atan2(z - o, x - o);
+  return DOLLAR.map((pts) => ({ pts: pts.map(([u, v]): P3 => [u * cos(a) + v * sin(a), y, u * sin(a) - v * cos(a)]), close: false }));
+}
 
 export function drawPile(g: G, cam: Camera, pos: P3, n: number, o: { skin: Skin; shown?: number; fill?: number; alpha?: number }) {
   const { skin, shown = n, fill = 0, alpha = 1 } = o;
@@ -179,10 +200,11 @@ export function drawPile(g: G, cam: Camera, pos: P3, n: number, o: { skin: Skin;
     if (v <= 0) return;
     const P = placed(cam, [pos[0], pos[1] + i * COIN_STEP + (1 - v) ** 2 * 1.1, pos[2]]);
     const won = clamp(fill * (n + 1) - i);
-    drawSolid(g, P, level(COIN_STEP * 0.86, C_OUT), level(0, C_OUT), { skin, alpha: v * alpha, width: 0.9, side: greens(g), cap: RAMP[3], fill: won });
+    drawSolid(g, P, level(COIN_STEP, C_OUT), level(0, C_OUT), { skin, alpha: v * alpha, width: 0.8, side: flatGreen, cap: RAMP[3], fill: won, line: won > 0.5 ? RAMP[0] : skin.edge });
     if (i < n - 1 && i + 1 < shown) continue;
     g.globalAlpha = v * alpha;
-    wires(g, P, [{ pts: level(COIN_STEP * 0.86, C_RING), close: true }], won > 0.5 ? RAMP[0] : skin.det, 0.85);
+    wires(g, P, [{ pts: level(COIN_STEP, C_RING), close: true }], won > 0.5 ? RAMP[0] : skin.det, 0.85);
+    wires(g, P, dollar(P, COIN_STEP), won > 0.5 ? RAMP[0] : skin.edge, 1.25);
     g.globalAlpha = 1;
   }
 }

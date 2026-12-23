@@ -35,11 +35,11 @@ const WINNER = 1;
 const BUILD = 1.3; // seconds in which the servers are put together, once
 const LOOP = 10.5;
 /** How far a GPU comes out to bid. */
-const OUT = 0.66;
+const OUT = 0.94;
 
 const VAULT_AT = [-1.75, 0, 0.72] as const;
 const COINS_AT = [-0.13, 0, 1.72] as const;
-const COINS = 7;
+const COINS = 9;
 /** From the vault to the servers, over the plate. */
 const ROUTES = [
   [[-1.3, 0.3], [-0.5, 0.3], [-0.5, -1.34]],
@@ -116,7 +116,7 @@ export function LineHero() {
           if (!gone && out > 0.02) {
             g.save();
             clipAbove(g, placed(cam, TOWERS[i]), TOWER.H, SLOT.X, SLOT.Z);
-            drawGpu(g, sized(cam, at, GPU_IN), { skin, ry: -Math.PI / 2, beat: t });
+            drawGpu(g, sized(cam, at, GPU_IN), { skin, ry: -Math.PI / 2, spin: t * 1.6 });
             g.restore();
           }
           // Above the far corner of the server, or above its GPU once that is higher.
@@ -139,7 +139,7 @@ export function LineHero() {
             if (v < 1) drawSheet(g, cam, VAULT_AT, mix(1.15, -0.64, v * v), { skin, alpha: clamp(v * 5) });
           }
 
-        thread.hero = { cam, yaw, pitch, scale, beat: t, out: focus.map((f) => f * OUT) };
+        thread.hero = { cam, yaw, pitch, scale, spin: t * 1.6, out: focus.map((f) => f * OUT) };
       },
       { still: calm },
     );

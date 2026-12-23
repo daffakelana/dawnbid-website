@@ -68,8 +68,10 @@ type StageOptions = {
   ownPause?: boolean;
   /** How much of the canvas must be on screen before the clock starts, for scenes that tell a story. */
   threshold?: number;
-  /** While this says yes the clock stands still, for scenes whose object is still on its way (handover.ts). */
+  /** While this says yes the clock and the picture stand still, for scenes whose object is still on its way (handover.ts). */
   hold?: () => boolean;
+  /** While this says yes the last picture stays as it is, for scenes that stand still between two moves. */
+  rest?: () => boolean;
 };
 
 /**
@@ -80,7 +82,7 @@ type StageOptions = {
 export function startStage(
   canvas: HTMLCanvasElement,
   draw: (f: Frame) => void,
-  { still = false, ownPause = false, threshold = 0, hold }: StageOptions = {},
+  { still = false, ownPause = false, threshold = 0, hold, rest }: StageOptions = {},
 ) {
   const g = canvas.getContext("2d");
   if (!g) return { stop() {}, paint() {} };
@@ -101,9 +103,10 @@ export function startStage(
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     // The first visit opens with a short intro over the page; wait for it.
-    if (document.documentElement.dataset.intro !== "on" && !hold?.()) t += Math.min(0.05, (now - last) / 1000);
+    const held = hold?.();
+    if (document.documentElement.dataset.intro !== "on" && !held) t += Math.min(0.05, (now - last) / 1000);
     last = now;
-    paint();
+    if (!held && !rest?.()) paint();
   };
   const sync = () => {
     const run = visible && !still && (ownPause || !paused);

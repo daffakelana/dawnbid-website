@@ -99,7 +99,7 @@ export function ProviderView({ id }: { id: string }) {
         <PageHead title="Provider not found" />
         <Empty
           title={`No provider called ${id}`}
-          art="provider-rack"
+          art="rack"
           action={
             <Link href="/app/providers" className="lp-btn lp-btn-primary">
               <Icon name="server" />

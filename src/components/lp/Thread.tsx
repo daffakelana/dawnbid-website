@@ -4,18 +4,20 @@ import { useEffect, useRef } from "react";
 import { camera, clamp, drawGpu, ease, mix, placed, skinFor, type Camera } from "@/lib/line3d";
 import { GPU_IN, SLOT, TOWER, TOWERS, clipAbove, gpuAt, sized } from "@/lib/lineAuction";
 import { DEPTH, ringAt } from "./BidZoom";
-import { COINS, GREEN, PITCH, SILVER, STEP, drawStack } from "./EscrowStacks";
+import { COINS, GREEN, PITCH, SILVER, STEP, THICK, drawMark, drawStack } from "./EscrowStacks";
 import { drawLight } from "./FileSheets";
 import { globeRadius } from "./ProviderGlobe";
+import { TICK, drawTick } from "./RateHours";
 import { isPaused, useReducedMotion } from "./motion";
 import { thread, type Part } from "./handover";
 
 // One object that travels down the page and becomes the picture of each next
 // section: the GPUs slide out of their servers and fly into the ring, the winning bar unfolds
 // into a sheet of work, the pile of sheets slides into the panel as one file,
-// the panel moves over and its rows turn into the escrow, the coins turn on
-// their edge and become the hours, and the grains of the solid become the
-// agent's words, the providers on the globe and at last the questions.
+// the panel moves over and its rows turn into the escrow, it opens to the width
+// of the page while the coins land on edge as the ticks of a rule, and at last
+// these fall apart into the agent's words, the providers on the globe and the
+// questions.
 //
 // Every leg runs between two places on the page and follows the scroll, both
 // ways. The sections keep their own drawings; this canvas only shows what is
@@ -49,6 +51,8 @@ const boxOf = (el: Element): Box => {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
 const mixBox = (a: Box, b: Box, m: number): Box => ({ x: mix(a.x, b.x, m), y: mix(a.y, b.y, m), w: mix(a.w, b.w, m), h: mix(a.h, b.h, m) });
+/** A section that is dark from edge to edge (its colour runs on beside its own box). */
+const nightOf = (el: Element): Box => ({ ...boxOf(el), x: 0, w: document.documentElement.clientWidth });
 /** Smaller around its middle. */
 const shrink = (b: Box, s: number): Box => ({ x: b.x + (b.w * (1 - s)) / 2, y: b.y + (b.h * (1 - s)) / 2, w: b.w * s, h: b.h * s });
 const within = (b: Box, outer: Box): Box => ({ x: (b.x - outer.x) / outer.w, y: (b.y - outer.y) / outer.h, w: b.w / outer.w, h: b.h / outer.h });
@@ -61,16 +65,21 @@ const rgb = (s: string): Rgb => {
 };
 const tint = (a: Rgb, b: Rgb, m: number) =>
   `rgba(${mix(a[0], b[0], m).toFixed(0)},${mix(a[1], b[1], m).toFixed(0)},${mix(a[2], b[2], m).toFixed(0)},${mix(a[3], b[3], m).toFixed(3)})`;
+const mixRgb = (a: Rgb, b: Rgb, m: number): Rgb => [mix(a[0], b[0], m), mix(a[1], b[1], m), mix(a[2], b[2], m), mix(a[3], b[3], m)];
 const rgb2 = (s: string) => tint(rgb(s), rgb(s), 0);
 const PANEL: Rgb = [18, 24, 22, 1];
 const ROW: Rgb = [28, 35, 33, 1];
 const LIT: Rgb = [12, 221, 160, 1];
 const MINT: Rgb = [196, 245, 228, 1];
+const COIN: Rgb = [200, 210, 207, 1];
 
 /** Progress of the movement; the first and last part of a leg stand still for the swap. */
 const moved = (k: number) => ease((k - SWAP) / (1 - SWAP * 2));
 /** Seen only between the two real things. */
 const seen = (k: number) => min(clamp(k / SWAP), clamp((1 - k) / SWAP));
+/** Grains that are words are never drawn over the words themselves: they come after those have gone, and go before those are there. */
+const afterWords = (k: number) => ease((k - SWAP) / 0.06);
+const beforeWords = (k: number) => 1 - ease((k - 1 + SWAP + 0.07) / 0.07);
 /** Progress of one of many things that leave one after another; `i` from 0 to 1. */
 const turnOf = (m: number, i: number, each = 0.55) => ease((m - i * (1 - each)) / each);
 /** A number between 0 and 1 that is always the same for i. */
@@ -100,7 +109,7 @@ function drawPlate(g: G, b: Box, fill: string, alpha: number, light = 1) {
 }
 
 /** The travelling panel itself. */
-function drawFrame(g: G, b: Box, fill: string, line: string | null, top = 12, bottom = 12, floor = 1) {
+function drawFrame(g: G, b: Box, fill: string, line: string | null, top = 12, bottom = 12) {
   g.beginPath();
   g.roundRect(b.x, b.y, b.w, b.h, [top, top, bottom, bottom]);
   g.fillStyle = fill;
@@ -108,13 +117,30 @@ function drawFrame(g: G, b: Box, fill: string, line: string | null, top = 12, bo
   if (!line) return;
   g.lineWidth = 1;
   g.strokeStyle = line;
-  if (floor >= 1) return g.stroke();
-  // Without its lower edge the frame is an arch.
+  g.stroke();
+}
+
+/** The same frame on its way to an arch or back: its sides run out downwards, `tail` is what is left of them after `reach` pixels. */
+function drawArch(g: G, b: Box, fill: Rgb, line: Rgb, top: number, bottom: number, tail: number, reach = b.h) {
+  const fade = ([r, green, blue, a]: Rgb) => {
+    const paint = g.createLinearGradient(0, b.y + 1.5, 0, b.y + 1.5 + max(2, reach));
+    paint.addColorStop(0, `rgba(${r},${green},${blue},${a})`);
+    paint.addColorStop(1, `rgba(${r},${green},${blue},${a * tail})`);
+    return paint;
+  };
   g.beginPath();
-  g.moveTo(b.x, b.y + b.h);
-  g.arcTo(b.x, b.y, b.x + top, b.y, top);
-  g.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + top, top);
-  g.lineTo(b.x + b.w, b.y + b.h);
+  g.roundRect(b.x, b.y, b.w, b.h, [top, top, bottom, bottom]);
+  g.fillStyle = fade(fill);
+  g.fill();
+  g.lineWidth = 1;
+  g.strokeStyle = fade(line);
+  if (tail < 1 && bottom < 1) {
+    g.beginPath();
+    g.moveTo(b.x, b.y + b.h);
+    g.arcTo(b.x, b.y, b.x + top, b.y, top);
+    g.arcTo(b.x + b.w, b.y, b.x + b.w, b.y + top, top);
+    g.lineTo(b.x + b.w, b.y + b.h);
+  }
   g.stroke();
 }
 
@@ -128,12 +154,17 @@ function fadeStack(g: CanvasRenderingContext2D, alpha: number, skin: typeof SILV
   if (!s) return;
   const d = g.getTransform().a;
   const box = { x: x - r * 1.2, y: y - n * r * STEP - r * 2.8, w: r * 2.4, h: n * r * STEP + r * 4 };
-  spare.width = Math.ceil(box.w * d); // also wipes it
-  spare.height = Math.ceil(box.h * d);
+  const [w, h] = [Math.ceil(box.w * d), Math.ceil(box.h * d)];
+  // It only ever grows: a new size on every frame would cost more than the drawing.
+  if (spare.width < w) spare.width = w;
+  if (spare.height < h) spare.height = h;
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.clearRect(0, 0, spare.width, spare.height);
+  s.lineJoin = s.lineCap = "round";
   s.setTransform(d, 0, 0, d, -box.x * d, -box.y * d);
   drawStack(s, skin, x, y, r, n, shown);
   g.globalAlpha = alpha;
-  g.drawImage(spare, box.x, box.y, spare.width / d, spare.height / d);
+  g.drawImage(spare, 0, 0, w, h, box.x, box.y, w / d, h / d);
 }
 
 /* ---------- The legs ---------- */
@@ -176,7 +207,6 @@ const cards: Leg = {
       const out = mix(hero.out[i], 1, ease(u / 0.1));
       const m = ease((u - 0.08) / 0.92);
       const spot = gpuAt(i, out);
-      const beat = mix(hero.beat, sway, m);
       if (m <= 0) {
         // Still in the opening's own view, coming out of the server.
         const seenFrom: Camera = (v) => {
@@ -185,7 +215,7 @@ const cards: Leg = {
         };
         g.save();
         clipAbove(g, placed(seenFrom, TOWERS[i]), TOWER.H, SLOT.X, SLOT.Z);
-        drawGpu(g, sized(seenFrom, spot, GPU_IN), { skin, ry: -PI / 2, beat });
+        drawGpu(g, sized(seenFrom, spot, GPU_IN), { skin, ry: -PI / 2, spin: hero.spin });
         g.restore();
         continue;
       }
@@ -216,7 +246,7 @@ const cards: Leg = {
         const e = target(v);
         return [mix(s[0], e[0] + b.x, w), mix(s[1], e[1] + b.y, w), s[2]];
       };
-      drawGpu(g, cam, { skin, beat: mix(beat, sway + goal.pos[0], m) });
+      drawGpu(g, cam, { skin, spin: mix(hero.spin, sway * 0.9, m) + m * 9 });
     }
   },
 };
@@ -436,30 +466,59 @@ const panel: Leg = {
   },
 };
 
-/** 5. The panel widens, and the coins turn on their edge and stand as hours. */
-const hours: Leg = {
+/** A coin that turns on its edge while it shrinks to a tick of the rule: `end` is half the height of that tick. */
+function drawEdge(g: G, x: number, y: number, r: number, end: number, q: number, ink: Rgb, goal: Rgb, alpha: number) {
+  const R = mix(r, end, ease((q - 0.35) / 0.65));
+  const flat = mix(sin(PITCH), 1, ease(q / 0.5));
+  const turn = ease(q) * PI * 1.5;
+  const wide = max(0.02, Math.abs(cos(turn)));
+  const line = tint(ink, goal, q);
+  g.globalAlpha = alpha * 0.55;
+  g.fillStyle = "#101211";
+  g.beginPath();
+  g.ellipse(x, y, R * wide, R * flat, 0, 0, TAU);
+  g.fill();
+  g.strokeStyle = line;
+  g.lineWidth = 1;
+  g.globalAlpha = alpha * 0.4;
+  g.beginPath();
+  g.ellipse(x + R * THICK * sin(turn), y, R * wide, R * flat, 0, 0, TAU);
+  g.stroke();
+  g.globalAlpha = alpha * 0.95;
+  g.beginPath();
+  g.ellipse(x, y, R * wide, R * flat, 0, 0, TAU);
+  g.stroke();
+  if (R > 12 && wide > 0.12) drawMark(g, line, x, y, R, wide, flat, alpha);
+}
+
+/** 5. The panel opens to the full width of the page, and each coin of the escrow lands on its edge as a tick of the rule. */
+const deal: Leg = {
   from: ["money"],
   to: ["rates"],
-  span: (vh) => between($(".es"), $(".rs-in"), "rates", vh, 0.26, 0.62),
+  span: (vh) => between($(".es"), $(".rs-rail"), "rates", vh, 0.26, 0.5),
   draw({ g, k, t }) {
     const from = $(".es");
-    const to = $(".rs-in");
-    const marks = $(".rs-marks");
+    const to = $("#rates");
+    const canvas = $(".rs-rail");
     const plates = $$(".es-plate");
-    const field = $(".rs-hours");
-    if (!from || !to || !marks || !field || plates.length < 2) return;
-    const [a, b] = [boxOf(from), boxOf(to)];
+    const { coins: c, rail } = thread;
+    if (!from || !to || !canvas || !rail || plates.length < 2) return;
+    const a = boxOf(from);
+    const b = nightOf(to);
     const m = moved(k);
-    const f = shrink(mixBox(a, b, m), 1 - sin(m * PI) * 0.07);
+    // Down first, so it does not open over the words beside it.
+    const down = ease(m / 0.85);
+    const open = ease((m - 0.15) / 0.85);
+    const f = { x: mix(a.x, b.x, open), y: mix(a.y, b.y, down), w: mix(a.w, b.w, open), h: mix(a.h, b.h, open) };
+    const round = 12 * (1 - open);
     const alpha = seen(k);
     g.globalAlpha = alpha;
-    drawFrame(g, f, tint(PANEL, rgb(getComputedStyle(to).backgroundColor), m), null);
+    drawFrame(g, f, tint(PANEL, rgb(getComputedStyle(to).backgroundColor), m), null, round, round);
 
-    const base = within(boxOf(field), b);
     const [left, right] = plates.map((p) => within(boxOf(p), a));
     g.save();
     g.beginPath();
-    g.roundRect(f.x, f.y, f.w, f.h, 12);
+    g.roundRect(f.x, f.y, f.w, f.h, round);
     g.clip();
     g.save();
     g.translate(f.x, 0);
@@ -467,115 +526,69 @@ const hours: Leg = {
     drawLight(g, f.w, slats.y, slats.h / 2, t, -1, alpha * 0.3 * (1 - ease(m * 2)));
     drawLight(g, f.w, slats.y, slats.h / 2, t, 1, alpha * 0.95 * (1 - ease(m * 2)));
     g.restore();
-    g.globalAlpha = alpha;
 
-    // The hours: where each mark stands and how tall it is.
-    const list = [...marks.children].filter((el) => (el as HTMLElement).offsetHeight > 0) as HTMLElement[];
-    const spot = (el: HTMLElement) => ({
-      x: f.x + (base.x + (el.offsetLeft / field.offsetWidth) * base.w) * f.w,
-      foot: f.y + (base.y + ((el.offsetTop + el.offsetHeight) / field.offsetHeight) * base.h) * f.h,
-      tall: el.offsetHeight * mix(0.9, 1, m),
-      wide: el.offsetWidth,
-      ink: rgb(getComputedStyle(el).backgroundColor),
-    });
-    const stand = (s: ReturnType<typeof spot>, grow: number, a2: number) => {
-      g.globalAlpha = alpha * a2;
-      g.fillStyle = tint(s.ink, s.ink, 0);
-      g.fillRect(s.x, s.foot - s.tall * grow, s.wide, s.tall * grow);
-    };
+    const box = boxOf(canvas);
+    const rule = place(within(box, b), f);
+    const y1 = rule.y + (rail.y / box.h) * rule.h;
+    const xOf = (i: number) => rule.x + ((rail.x0 + i * rail.step) / box.w) * rule.w;
 
-    const c = thread.coins;
-    const held = c?.held ?? 0;
-    const back = c?.back ?? 0;
-    const total = held + back;
-    // The coins fan out over all of them; the hours in between grow up around them.
-    const hourOf = (i: number) => Math.round((i / max(1, total - 1)) * (list.length - 1));
-    const taken = new Set(Array.from({ length: total }, (_, i) => hourOf(i)));
-    list.forEach((el, i) => taken.has(i) || stand(spot(el), ease((m - 0.7 + (i / list.length) * 0.32) / 0.26), 1));
-
-    if (c && total) {
-      // Coins measured in the escrow panel, scaled with the frame.
-      const s = f.w / a.w;
-      const zoom = mix(1, min(1, s), m);
-      const r = c.r * zoom;
-      const foot = f.y + (c.floor / a.h) * f.h;
-      const at = c.x.map((x) => f.x + (x / a.w) * f.w);
-      // Green ones are the first hours, silver ones the hours after them. Tops leave first and go farthest.
-      const coins = Array.from({ length: total }, (_, i) => {
-        const green = i < back;
-        const level = green ? i : i - back;
-        const order = (green ? back - 1 - level : held - 1 - level) / max(1, held);
-        return { green, level, el: list[hourOf(i)], q: turnOf(m, order, 0.4) };
-      });
-      const stays = (green: boolean) => coins.filter((o) => o.green === green && o.q <= 0).length;
-      fadeStack(g, alpha, SILVER, at[0], foot, r, stays(false));
-      fadeStack(g, alpha, GREEN, at[1], foot, r, stays(true));
-      for (const o of coins) {
-        if (o.q <= 0 || !o.el) continue;
-        const goal = spot(o.el);
-        const x = mix(at[o.green ? 1 : 0], goal.x + goal.wide / 2, o.q);
-        const y = mix(foot - o.level * r * STEP, goal.foot - goal.tall / 2, o.q) - sin(o.q * PI) * r * 0.9;
-        // Round while it flies, a line once it stands.
-        const edge = ease((o.q - 0.35) / 0.6);
-        const tilt = mix(sin(PITCH), 1, ease(o.q / 0.45));
-        const rx = mix(r * mix(1, 0.7, o.q), 0.5, edge);
-        const ry = mix(r * tilt * mix(1, 0.7, o.q), goal.tall / 2, edge);
-        const skin = o.green ? GREEN : SILVER;
-        g.globalAlpha = alpha * (1 - ease((o.q - 0.9) / 0.1));
-        g.beginPath();
-        g.ellipse(x, y, rx, ry, 0, 0, TAU);
-        g.fillStyle = o.green ? "#0cdda033" : "#e6efec1f";
-        g.fill();
-        g.lineWidth = 1.05;
-        g.strokeStyle = skin.line;
-        g.stroke();
-        if (edge < 0.9) {
-          g.beginPath();
-          g.ellipse(x, y, rx * 0.78, ry * 0.78, 0, 0, TAU);
-          g.lineWidth = 0.8;
-          g.globalAlpha *= 0.6;
-          g.stroke();
-        }
-        stand(goal, 1, ease((o.q - 0.86) / 0.14));
-      }
-    }
-
-    // The two plates sink into the ground line the hours stand on.
+    // The two plates sink into the line the ticks stand on.
     g.globalAlpha = alpha;
     const sink = ease((m - 0.05) / 0.5);
-    const line = base.y + ((field.offsetHeight - 44) / field.offsetHeight) * base.h;
     [left, right].forEach((p, i) => {
-      const flat = { x: base.x + (i * base.w) / 2, y: line, w: base.w / 2, h: 0.002 };
-      drawPlate(g, place(mixBox(p, flat, sink), f), "rgba(38,47,44,.94)", 1 - ease((sink - 0.75) / 0.25));
+      const flat = { x: i / 2, y: (y1 - f.y) / f.h, w: 0.5, h: 0.002 };
+      drawPlate(g, place(mixBox(p, flat, sink), f), "rgba(38,47,44,.94)", 1 - ease((sink - 0.6) / 0.4));
     });
+
+    const total = c ? c.held + c.back : 0;
+    if (c && total) {
+      const foot = f.y + (c.floor / a.h) * f.h;
+      const at = c.x.map((x) => f.x + (x / a.w) * f.w);
+      const go = clamp((m - 0.06) / 0.86);
+      const EACH = 0.45;
+      // They leave from the top, one side after the other, and are set down from left to right.
+      const order = [
+        ...Array.from({ length: c.held }, (_, i) => ({ side: 0, level: i, turn: (c.held - i) / c.held })),
+        ...Array.from({ length: c.back }, (_, i) => ({ side: 1, level: i, turn: (c.back - i) / c.back })),
+      ].sort((p, q) => p.turn - q.turn);
+      const lit = rail.stops[rail.lit];
+      const goals = order.map((_, j) => Math.round(((j + 0.5) / total) * rail.count - 0.5));
+      goals[Math.min(total - 1, Math.floor((lit / rail.count) * total))] = lit;
+      const flights = order.map((o, j) => ({ ...o, goal: goals[j], q: turnOf(go, j / total, EACH) }));
+      fadeStack(g, alpha, SILVER, at[0], foot, c.r, flights.filter((o) => o.side === 0 && o.q <= 0).length);
+      fadeStack(g, alpha, GREEN, at[1], foot, c.r, flights.filter((o) => o.side === 1 && o.q <= 0).length);
+
+      // The ticks between two coins come up as the row passes them.
+      const landed = new Set(flights.filter((o) => o.q >= 1).map((o) => o.goal));
+      const mast = ease((m - 0.85) / 0.15);
+      for (let i = 0; i < rail.count; i++) {
+        const there = landed.has(i) ? 1 : goals.includes(i) ? 0 : ease((go - EACH - (i / rail.count) * (1 - EACH) + 0.02) / 0.08);
+        if (there > 0) drawTick(g, xOf(i), y1, i, i === lit ? 1 : 0, mast, alpha * there);
+      }
+      for (const { side, level, goal, q } of flights) {
+        if (q <= 0 || q >= 1) continue;
+        const y = mix(foot - level * c.r * STEP - c.r * THICK, y1, q) - sin(q * PI) * c.r * 1.3;
+        drawEdge(g, mix(at[side], xOf(goal), q), y, c.r, TICK, q, side ? LIT : COIN, goal === lit ? LIT : COIN, alpha);
+      }
+    }
     g.restore();
   },
 };
 
-/* ---------- Grains: the solid, the agent's words, the providers ---------- */
+/* ---------- Grains: the ticks, the agent's words, the providers ---------- */
 
 type Grain = { x: number; y: number; ink: Rgb };
 const GRAINS = 460;
 
-/** Where the solid's marks stand, read once from its own canvas; parts of the canvas size. */
-function readSolid(canvas: HTMLCanvasElement): Grain[] {
-  const w = 110;
-  const h = Math.round((w * canvas.height) / max(1, canvas.width));
-  const small = document.createElement("canvas");
-  small.width = w;
-  small.height = max(1, h);
-  const g = small.getContext("2d", { willReadFrequently: true });
-  if (!g || !canvas.width) return [];
-  g.drawImage(canvas, 0, 0, small.width, small.height);
-  const { data } = g.getImageData(0, 0, small.width, small.height);
-  const all: Grain[] = [];
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 60) continue;
-    const p = i / 4;
-    all.push({ x: ((p % w) + 0.5) / w, y: (Math.floor(p / w) + 0.5) / small.height, ink: [data[i], data[i + 1], data[i + 2], 1] });
-  }
-  if (!all.length) return [];
-  return Array.from({ length: GRAINS }, (_, i) => all[Math.floor(chance(i) * all.length)]);
+/** Points on the ticks of the rule; parts of the size of its canvas. */
+function readRail(canvas: HTMLElement): Grain[] {
+  const { rail } = thread;
+  const { clientWidth: w, clientHeight: h } = canvas;
+  if (!rail || !w) return [];
+  return Array.from({ length: GRAINS }, (_, n) => {
+    const i = Math.floor(chance(n) * rail.count);
+    return { x: (rail.x0 + i * rail.step) / w, y: (rail.y + (chance(n + 5) - 0.5) * TICK * 2) / h, ink: i === rail.stops[rail.lit] ? LIT : COIN };
+  });
 }
 
 const WORDS = ".cx-tab, .cx-ask, .cx-call, .cx-out, .cx-pol-title, .cx-rows dt, .cx-rows dd, .cx-never, summary";
@@ -619,33 +632,30 @@ function drawGrains(g: G, m: number, alpha: number, at: (i: number, q: number) =
   }
 }
 
-let solid: Grain[] = [];
+let loose: Grain[] = [];
 
-/** 6. The panel turns into the console: the solid's grains settle as its words. */
+/** 6. The night draws together into the console: the ticks fall apart and settle as its words. */
 const words: Leg = {
   from: ["rates"],
   to: ["stack"],
-  span: (vh) => between($(".rs-in"), $(".cx"), "stack", vh, 0.26, 0.64),
+  span: (vh) => between($("#rates"), $(".cx"), "stack", vh, 0.12, 0.64),
   draw({ g, k }) {
-    const from = $(".rs-in");
+    const from = $("#rates");
     const to = $(".cx");
-    const canvas = document.querySelector<HTMLCanvasElement>(".rs-solid");
-    const marks = $(".rs-marks");
-    const field = $(".rs-hours");
+    const canvas = document.querySelector<HTMLCanvasElement>(".rs-rail");
     const tabs = $(".cx-bar");
     const side = $(".cx-pol");
-    if (!from || !to || !canvas || !marks || !field || !tabs || !side) return;
-    if (!solid.length) solid = readSolid(canvas);
-    const [a, b] = [boxOf(from), boxOf(to)];
+    if (!from || !to || !canvas || !tabs || !side) return;
+    if (!loose.length) loose = readRail(canvas);
+    const [a, b] = [nightOf(from), boxOf(to)];
     const m = moved(k);
-    const f = shrink(mixBox(a, b, m), 1 - sin(m * PI) * 0.1);
+    const f = shrink(mixBox(a, b, m), 1 - sin(m * PI) * 0.08);
+    const round = 12 * ease(m / 0.3);
     const alpha = seen(k);
     const skin = getComputedStyle(to);
     const line = rgb(skin.borderTopColor);
     g.globalAlpha = alpha;
-    // The light rises from the floor of the panel, as at dawn.
-    const field0 = within(boxOf(field), a);
-    const foot = field0.y + ((field.offsetHeight - 44) / field.offsetHeight) * field0.h;
+    // The light rises from the foot of the panel, as at dawn.
     const rise = ease((m - 0.26) / 0.6);
     const edge = f.y + mix(1.01, 0, rise) * f.h;
     // Night only above that edge: under the light it would show through while the console fades in.
@@ -654,7 +664,7 @@ const words: Leg = {
       g.beginPath();
       g.rect(f.x - 1, f.y - 1, f.w + 2, max(0, edge - f.y + 1));
       g.clip();
-      drawFrame(g, f, rgb2(getComputedStyle(from).backgroundColor), null);
+      drawFrame(g, f, rgb2(getComputedStyle(from).backgroundColor), null, round, round);
       g.restore();
     }
     if (rise > 0) {
@@ -666,39 +676,26 @@ const words: Leg = {
       g.restore();
     }
 
-    // The solid itself, until its grains have taken over.
-    const s = within(boxOf(canvas), a);
-    const spot = place(s, f);
+    // The rule itself, until its grains have taken over.
+    const spot = place(within(boxOf(canvas), a), f);
     g.globalAlpha = alpha * (1 - ease(m / 0.22));
     if (canvas.width) g.drawImage(canvas, spot.x, spot.y, spot.w, spot.h);
 
-    // The hours sink back into their ground line, which becomes the line under the tabs.
-    const base = field0;
-    const low = 1 - ease(m / 0.4);
-    if (low > 0) {
-      for (const el of marks.children as HTMLCollectionOf<HTMLElement>) {
-        if (!el.offsetHeight) continue;
-        g.globalAlpha = alpha;
-        g.fillStyle = getComputedStyle(el).backgroundColor;
-        const tall = el.offsetHeight * low;
-        g.fillRect(f.x + (base.x + (el.offsetLeft / field.offsetWidth) * base.w) * f.w, f.y + foot * f.h - tall, el.offsetWidth, tall);
-      }
-    }
     const tab = within(boxOf(tabs), b);
     const pol = within(boxOf(side), b);
-    // The ground line rides up on the edge of the light and stays behind under the tabs.
-    g.globalAlpha = alpha * ease((m - 0.08) / 0.1);
+    // A green line rides up on the edge of the light and stays behind under the tabs.
+    g.globalAlpha = alpha * ease(rise / 0.06);
     g.fillStyle = tint(LIT, line, ease((rise - 0.8) / 0.2));
-    const y = min(max(edge, f.y + (tab.y + tab.h) * f.h), f.y + foot * f.h);
+    const y = max(edge, f.y + (tab.y + tab.h) * f.h);
     g.fillRect(f.x, y - 1, mix(1, tab.w, ease((m - 0.7) / 0.25)) * f.w, mix(2, 1, ease((rise - 0.8) / 0.2)));
     // The upright line between the log and the policy comes up with it.
     g.fillStyle = tint(line, line, 0);
     if (pol.x > 0.2) g.fillRect(f.x + pol.x * f.w, edge, 1, f.y + f.h - edge);
 
     const text = readWords(to);
-    if (!solid.length || !text.length) return;
-    drawGrains(g, m, alpha * ease(m / 0.12), (i, v) => {
-      const p = solid[i];
+    if (!loose.length || !text.length) return;
+    drawGrains(g, m, alpha * ease(m / 0.12) * beforeWords(k), (i, v) => {
+      const p = loose[i];
       const e = text[i];
       const y1 = mix(spot.y + p.y * spot.h, f.y + e.y * f.h, v);
       return {
@@ -738,7 +735,9 @@ const globe: Leg = {
     const arch = ease((m - 0.1) / 0.9);
     const round = mix(12, min(f.w / 2, f.h), arch);
     g.globalAlpha = alpha;
-    drawFrame(g, f, tint(fill, [fill[0], fill[1], fill[2], 0], ease((m - 0.4) / 0.5)), tint(line, rim, m), round, mix(12, 0, ease(m * 3)), m > 0.3 ? 0 : 1);
+    // Its floor and the foot of its sides go first, and come back as the ends of the arch.
+    const tail = 1 - ease(m / 0.3) + ease((m - 0.65) / 0.35);
+    drawArch(g, f, [fill[0], fill[1], fill[2], fill[3] * (1 - ease((m - 0.4) / 0.5))], mixRgb(line, rim, m), round, mix(12, 0, ease(m * 3.4)), tail);
     const go = 1 - ease(m / 0.3);
     if (go > 0) {
       const tab = within(boxOf(tabs), a);
@@ -751,7 +750,7 @@ const globe: Leg = {
     const text = readWords(from);
     if (!text.length) return;
     const pin: Rgb = dark ? [88, 213, 186, 1] : [3, 120, 100, 1];
-    drawGrains(g, m, alpha, (i, v) => {
+    drawGrains(g, m, alpha * afterWords(k), (i, v) => {
       const p = SPHERE[i];
       const e = text[i];
       return {
@@ -788,12 +787,7 @@ const questions: Leg = {
     const flat = ease(m / 0.8);
     const legs = f.h * (1 - ease((m - 0.3) / 0.6));
     g.globalAlpha = alpha;
-    g.save();
-    g.beginPath();
-    g.rect(f.x - 2, f.y - 2, f.w + 4, legs + 3);
-    g.clip();
-    drawFrame(g, f, "rgba(0,0,0,0)", tint(rim, line, m), max(0, min(f.w / 2, f.h) * (1 - flat)), 0, 0);
-    g.restore();
+    drawArch(g, f, [0, 0, 0, 0], mixRgb(rim, line, m), max(0, min(f.w / 2, f.h) * (1 - flat)), 0, 1 - ease(m / 0.3), legs);
     // The other lines come out from under it.
     [...to.children].forEach((el, i, all) => {
       const s = within(boxOf(el), b);
@@ -805,7 +799,7 @@ const questions: Leg = {
     const text = readWords(to);
     if (!text.length) return;
     const pin: Rgb = dark ? [88, 213, 186, 1] : [3, 120, 100, 1];
-    drawGrains(g, m, alpha, (i, v) => {
+    drawGrains(g, m, alpha * beforeWords(k), (i, v) => {
       const p = SPHERE[i];
       const e = text[i];
       return {
@@ -819,7 +813,7 @@ const questions: Leg = {
   },
 };
 
-const LEGS = [cards, bar, pile, panel, hours, words, globe, questions];
+const LEGS = [cards, bar, pile, panel, deal, words, globe, questions];
 
 export function Thread() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -851,7 +845,7 @@ export function Thread() {
         } else leg.at = null;
         if (leg.at) free = leg.at[1];
       }
-      solid = [];
+      loose = [];
     };
     const size = () => {
       const d = min(2, window.devicePixelRatio || 1);
@@ -893,7 +887,7 @@ export function Thread() {
       }
       if (drawn) g.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
       drawn = !!flying;
-      if (flying !== words) solid = []; // the solid has another shape next time
+      if (flying !== words) loose = []; // another tick may be green next time
       if (flying) {
         g.lineJoin = g.lineCap = "round";
         flying.draw({ g, k, t, dark: html.dataset.theme === "dark" });

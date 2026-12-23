@@ -1,245 +1,298 @@
 /* ==========================================================================
-   Rates (RateHours.tsx, 2026-12-23). A black panel in both themes: words and
-   one price on the left, a solid built from small marks on the right, and one
-   mark per hour along the bottom, as tall as the rate at that deadline.
-   Grey is everything waiting, green is what the chosen deadline covers.
-   Everything here is prefixed rs-.
+   Rates (RateHours.tsx, 2026-12-23). A section that is black from edge to edge
+   in both themes. One rule runs across it: prices above, deadlines below, and
+   the heading at the foot. Everything here is prefixed rs-.
    ========================================================================== */
 
-.rs {
-  --rs-pad: clamp(20px, 3.4vw, 44px);
-}
-
-.rs-in {
+.lp .rs-night {
+  --bg: #101211;
+  --text: #ffffff;
+  --text-2: #b9c2bf;
+  --text-3: #7f8986; /* 5.2:1 on the black: the prices that are not chosen */
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    "head solid"
-    "price solid"
-    "hours hours";
-  height: clamp(600px, 52vw, 680px);
-  padding: var(--rs-pad);
-  overflow: hidden;
-  border-radius: 12px;
-  background: #131313;
+  z-index: 1;
+  background: var(--bg);
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
   color: var(--text);
 }
 
-/* ---------- Words and price ---------- */
-
-.rs-head {
-  grid-area: head;
-}
-
-.rs-head .sh-tick {
+.rs-night::before,
+.rs-night + .lp-sec::before {
   display: none;
 }
 
-.rs-price {
-  grid-area: price;
-  align-self: center;
-}
-
-.rs-price p {
-  margin: 0;
-}
-
-.rs-say {
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 500;
-}
-
-.rs-price .rs-v {
-  display: flex;
-  margin-left: -0.05em;
-  font-size: clamp(72px, 8.4vw, 112px);
-  line-height: 1.06;
-  letter-spacing: -0.06em;
-}
-
-.rs-n {
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-/* ---------- The solid ---------- */
-
-.rs-solid {
-  grid-area: solid;
-  display: block;
-  /* Taller than its cell: the marks below are short on this side. */
-  align-self: center;
-  width: 100%;
-  height: calc(100% + 56px);
-  min-height: 0;
-  margin-block: -28px;
-}
-
-/* ---------- Hours ---------- */
-
-.rs-hours {
-  --tall: clamp(96px, 10vw, 136px);
-  grid-area: hours;
-  position: relative;
-  min-width: 0;
-  height: calc(var(--tall) + 44px);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.rs-marks i {
-  position: absolute;
-  bottom: 44px;
-  left: calc(var(--x) * (100% - 3px));
-  width: 1px;
-  height: calc(var(--l) * var(--tall));
-  background: #4d4d4d;
-  transform-origin: bottom;
-  /* The light runs along the hours to the new deadline. */
-  transition:
-    background 0.35s calc(var(--x) * 0.45s),
-    width 0.35s calc(var(--x) * 0.45s);
-}
-
-/* Brighter the closer to the deadline. */
-.rs-marks i[data-is="on"] {
-  background: color-mix(in srgb, #0cdda0 calc(35% + 50% * var(--h) / var(--n)), #131313);
-}
-
-.rs-marks i[data-is="end"] {
-  width: 3px;
+.rs-night .sh-tick {
   background: #0cdda0;
 }
 
-.rs-stop {
-  position: absolute;
-  bottom: 0;
-  left: calc(var(--x) * 100%);
+.rs-in {
+  container-type: inline-size;
   display: grid;
-  place-content: end center;
-  width: 56px;
-  height: 44px;
-  padding-bottom: 6px;
+  gap: clamp(64px, 8vw, 112px);
+}
+
+/* First for a screen reader, last on the screen: the picture leads. */
+.rs-head {
+  order: 1;
+}
+
+.rs-n {
+  margin: 10px 0 0;
   color: var(--text-2);
-  font-size: 14px;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-size: 17px;
+  line-height: 26px;
+}
+
+/* ---------- The rule ---------- */
+
+.rs-rule {
+  --v: clamp(34px, 5.6cqw, 62px); /* the chosen price */
+  --low: 0.4; /* the others, as a part of it */
+  --above: calc(var(--v) * 1.15); /* the line of prices */
+  position: relative;
+}
+
+.rs-rail {
+  position: absolute;
+  top: calc(var(--above) + 14px);
+  left: 50%;
+  width: 100vw;
+  height: 32px; /* a tick of 12 and the thin line above it */
+  margin-left: -50vw;
+  pointer-events: none;
+}
+
+.rs-cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.rs-col {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a wide price hangs over on both sides */
+  grid-template-rows: var(--above) 40px 48px;
+  row-gap: 14px;
+  justify-items: center;
+  min-height: calc(var(--above) + 190px);
   cursor: pointer;
-  translate: -50% 0;
 }
 
-.rs-stop:first-of-type {
-  place-content: end start;
-  translate: 0 0;
-}
-
-.rs-stop:last-of-type {
-  place-content: end;
-  translate: -100% 0;
-}
-
-.rs-stop input {
+.rs-col input {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.rs-stop:hover,
-.rs-stop:has(:checked) {
+.rs-v {
+  grid-row: 1;
+  color: var(--text-3);
+  font-size: var(--v);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  transform: scale(var(--low));
+  transform-origin: 50% 62%;
+}
+
+.rs-h {
+  grid-row: 3;
+  align-self: start;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 14px 9px 11px;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+  background: #ffffff08;
+  color: var(--text-3);
+  font-size: 17px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.rs-h svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.rs-less {
+  grid-row: 4;
+  padding-top: 22px;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.rs-less b {
+  color: #0cdda0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rs-col:has(:checked) .rs-v {
+  color: var(--text);
+  transform: none;
+}
+
+.rs-col:has(:checked) .rs-h {
+  border-color: #ffffff2e;
+  background: #ffffff1a;
   color: var(--text);
 }
 
-.rs-stop:has(:checked) {
-  font-weight: 600;
+.rs-col:has(:checked) .rs-less {
+  opacity: 1;
+  transform: none;
 }
 
-.rs-stop:has(:focus-visible) span {
-  border-radius: 4px;
+.rs-col:hover .rs-h {
+  border-color: #ffffff2e;
+  color: var(--text);
+}
+
+.rs-col:has(:focus-visible) .rs-h {
   outline: 2px solid #0cdda0;
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 
-/* ---------- Motion ---------- */
+/* ---------- The order of a change ---------- */
 
+/* The run of ticks takes one second (RUN in RateHours.tsx). The old price leaves
+   while it is under way, the new one comes when it is there. */
 @media (prefers-reduced-motion: no-preference) {
-  .rs-say {
-    animation: rs-say 0.5s var(--lp-ease);
+  .rs-v {
+    transition:
+      transform calc(0.5s * var(--pace)) cubic-bezier(0.5, 0, 0.3, 1) calc(0.3s * var(--pace)),
+      color calc(0.45s * var(--pace)) linear calc(0.35s * var(--pace));
   }
 
-  /* First view: the marks grow from the ground, hour after hour. */
-  [data-reveal="wait"] .rs-marks i {
-    transform: scaleY(0);
+  .rs-v span {
+    transition: opacity calc(0.2s * var(--pace)) calc(0.3s * var(--pace));
   }
 
-  [data-reveal="in"] .rs-marks i {
-    animation: rs-grow 0.8s var(--lp-ease) calc(var(--x) * 0.5s) backwards;
+  .rs-col:has(:checked) .rs-v span {
+    transition-delay: calc(1.3s * var(--pace));
   }
-}
 
-@keyframes rs-say {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+  .rs-h {
+    transition:
+      color 0.25s calc(0.75s * var(--pace)),
+      background-color 0.25s calc(0.75s * var(--pace)),
+      border-color 0.25s calc(0.75s * var(--pace));
   }
-}
 
-@keyframes rs-grow {
-  from {
-    transform: scaleY(0);
+  .rs-less {
+    transition:
+      opacity calc(0.3s * var(--pace)) calc(0.35s * var(--pace)),
+      transform calc(0.3s * var(--pace)) ease-in calc(0.35s * var(--pace));
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .rs-marks i {
-    transition: none;
+  .rs-col:has(:checked) .rs-v {
+    transition:
+      transform calc(0.65s * var(--pace)) cubic-bezier(0.2, 0.85, 0.25, 1) calc(1.02s * var(--pace)),
+      color calc(0.4s * var(--pace)) linear calc(1.02s * var(--pace));
+  }
+
+  .rs-col:has(:checked) .rs-h {
+    transition-delay: calc(0.95s * var(--pace));
+  }
+
+  .rs-col:has(:checked) .rs-less {
+    transition:
+      opacity calc(0.5s * var(--pace)) calc(1.35s * var(--pace)),
+      transform 0s calc(1.3s * var(--pace));
+  }
+
+  /* The pointer and the visitor's own choice are answered at once. */
+  .rs-col:hover .rs-h {
+    transition-delay: 0s;
   }
 }
 
 /* ---------- Narrower screens ---------- */
 
-@media (max-width: 720px) {
-  .rs-in {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      "head"
-      "solid"
-      "price"
-      "hours";
-    height: auto;
+@media (max-width: 860px) {
+  .rs-h {
+    padding: 7px 11px;
+    font-size: 15px;
   }
 
-  .rs-solid {
-    height: clamp(260px, 74vw, 420px);
-    margin-block: 8px 12px;
-  }
-
-  .rs-hours {
-    --tall: 84px;
-    margin-top: 28px;
-  }
-
-  /* One mark every two hours after the sixth, or they would touch. */
-  .rs-marks i[data-odd] {
+  .rs-h svg {
     display: none;
-  }
-
-  .rs-stop {
-    width: 48px;
   }
 }
 
-/* No JavaScript: the words, the price and the hours, without the drawing. */
+/* The unit gets its own line under the chosen price: beside it there is no room. */
+@media (max-width: 640px) {
+  .rs-rule {
+    --above: calc(var(--v) * 1.15 + 20px);
+    --low: 0.5;
+  }
+
+  .rs-v {
+    text-align: center;
+    transform-origin: 50% 46%;
+  }
+
+  .rs-v span {
+    display: block;
+    font-size: 13px;
+    line-height: 20px;
+    letter-spacing: 0;
+    opacity: 0;
+  }
+
+  .rs-col:has(:checked) .rs-v span {
+    opacity: 1;
+  }
+
+  .rs-h {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+
+  .rs-less {
+    padding-top: 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+/* The smallest phones: four deadlines still fit side by side. */
+@container (max-width: 320px) {
+  .rs-h {
+    padding: 6px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .rs-less {
+    font-size: 13px;
+  }
+}
+
+/* No JavaScript: prices and deadlines, without the rule. */
 @media (scripting: none) {
-  .rs-solid {
+  .rs-rail {
     display: none;
   }
 }

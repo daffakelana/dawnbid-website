@@ -50,7 +50,7 @@ export function Confirm() {
         <div className="ap-sec">
           <Empty
             title="Your batch is not ready"
-            art="coins-fund"
+            art="coins"
             action={
               <Link href="/app/new" className="lp-btn lp-btn-primary">
                 Back to the batch

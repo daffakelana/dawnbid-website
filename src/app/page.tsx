@@ -149,8 +149,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 7. Rates: what fills the wait, and how the rate falls with every hour */}
-        <section id="rates" className="lp-sec" aria-labelledby="rates-title">
+        {/* 7. Rates: one rule across the night, and the price falls with every step */}
+        <section id="rates" data-theme="dark" className="lp-sec rs-night" aria-labelledby="rates-title">
           <RateHours head={<SectionHead id="rates-title" title="More time, lower rates." />} />
         </section>
 

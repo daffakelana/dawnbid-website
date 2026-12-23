@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatMicro } from "@/lib/store";
 import { Reveal } from "@/components/lp/Reveal";
 import { Icon, type IconName } from "./icons";
+import { LineStill, type LineStillName } from "./LineStill";
 
 export { Icon, type IconName };
 
@@ -191,16 +192,13 @@ export function CopyText({ value, display, label }: { value: string; display?: s
   );
 }
 
-/** One of the landing's 3D renders, light and dark, as a still. */
-export type StillName = "coins-fund" | "coins-paid" | "coins-back" | "batch-file" | "provider-rack" | "hero-auction";
+/** One of the pictures in thin lines, as on the landing page. */
+export type StillName = LineStillName;
 
-export function Still({ name, alt = "", className = "" }: { name: StillName; alt?: string; className?: string }) {
+export function Still({ name, alt, className = "" }: { name: StillName; alt?: string; className?: string }) {
   return (
     <span className={`ap-still ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="is-light" src={`/3d/${name}-still.webp`} width={1200} height={1200} alt={alt} loading="lazy" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="is-dark" src={`/3d/${name}-dark-still.webp`} width={1200} height={1200} alt={alt} loading="lazy" />
+      <LineStill name={name} alt={alt} />
     </span>
   );
 }

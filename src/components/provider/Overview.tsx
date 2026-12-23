@@ -58,7 +58,7 @@ function Body() {
   if (s.pools.length === 0) {
     return (
       <Empty
-        art="provider-rack"
+        art="rack"
         title="No GPU pools yet"
         action={
           <Link className="lp-btn lp-btn-primary" href="/app/provider/setup">
@@ -568,7 +568,7 @@ function SideSummary({ s, now }: { s: ProviderState; now: number }) {
   return (
     <div className="ap-stack">
       <div className="pd-side-art">
-        <Still name="provider-rack" />
+        <Still name="rack" />
       </div>
       <Kv
         rows={[

@@ -21,16 +21,35 @@
 [data-off~="row"] :is(.fi-row.is-in, .fi-op),
 [data-off~="file"] .ln-file,
 [data-off~="money"] .es,
-[data-off~="rates"] .rs-in,
-[data-off~="stack"] .cx,
+[data-off~="rates"] #rates,
+[data-off~="stack"] :is(.cx, .st-in > .sh),
 [data-off~="globe"] .ln-globe,
 [data-off~="pins"] .ln-globe > :is(canvas, ol),
-[data-off~="faq"] .lp-faq-list {
+[data-off~="faq"] :is(.lp-faq-list, .lp-faq-item > *) {
   opacity: 0;
 }
 
+/* In one column the sheets and the panel pass over these headings on their way down. */
+@media (max-width: 860px) {
+  [data-off~="row"] #how .sh,
+  [data-off~="money"] #money .sh {
+    opacity: 0;
+  }
+}
+
+/* Such a heading comes in once the object has landed, as does the one of #stack. The
+   questions come in between their lines, which are already there. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(#how .sh, #money .sh, .st-in > .sh, .lp-faq-item > *) {
+    transition:
+      opacity 0.35s,
+      color 0.15s;
+  }
+}
+
 /* Reached with the keyboard before the scroll has caught up: show it. */
-[data-off] :is(.cx, .rs-in, .lp-faq-list):focus-within {
+[data-off] :is(.cx, #rates, .lp-faq-list, #how .sh):focus-within,
+[data-off] .lp-faq-list:focus-within .lp-faq-item > * {
   opacity: 1;
 }
 
@@ -39,7 +58,7 @@
     display: none;
   }
 
-  [data-off] :is(.ln-lane-bar, .wk-sheet, .wk-list, .fi-row, .fi-op, .ln-file, .es, .rs-in, .cx, .ln-globe, .ln-globe > *, .lp-faq-list) {
+  [data-off] :is(.ln-lane-bar, .wk-sheet, .wk-list, .fi-row, .fi-op, .ln-file, .es, #rates, .cx, .st-in > .sh, #how .sh, #money .sh, .ln-globe, .ln-globe > *, .lp-faq-list, .lp-faq-item > *) {
     opacity: 1;
   }
 }

@@ -215,7 +215,7 @@ export function JobView({ id }: { id: string }) {
         <PageHead title="Job" />
         <Empty
           title="Owned by the funding wallet"
-          art="batch-file"
+          art="file"
           action={
             <button type="button" className="lp-btn lp-btn-primary" onClick={() => setSigning(true)}>
               <Icon name="wallet" />
@@ -235,7 +235,7 @@ export function JobView({ id }: { id: string }) {
         <PageHead title="Job not found" />
         <Empty
           title={`No job called ${id}`}
-          art="batch-file"
+          art="file"
           action={
             <Link href="/app/jobs" className="lp-btn lp-btn-primary">
               See your jobs

@@ -88,7 +88,7 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
         {s.offers.length === 0 ? (
           approved.length ? (
             <Empty
-              art="coins-paid"
+              art="coins"
               title="No standing offers"
               action={
                 <button type="button" className="lp-btn lp-btn-primary" onClick={() => setEditing("new")}>

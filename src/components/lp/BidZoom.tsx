@@ -48,8 +48,8 @@ export function ringAt(p: number, sway: number, w: number, h: number) {
   const fit = (small ? w * 0.56 : Math.min(w * 0.35, h * 0.55)) / RADIUS;
   // Enough zoom for the winner's face to be four times as tall as the window.
   const full = (4 * h) / (2 * GPU.H * fit);
-  const to = ease(z * 2.4); // the camera's aim moves from the ring to the winner's chip
-  const tilt = mix(small ? 1 : 0.58, small ? 0.74 : 0.5, won);
+  const to = ease(z * 2.4); // the camera's aim moves from the ring to the winner's middle fan
+  const tilt = mix(small ? 0.8 : 0.58, small ? 0.7 : 0.5, won);
   const pitch = mix(tilt, 0.2, dive);
   const scale = fit * (small ? 1.75 : 1.8) ** (1 - pulled) * full ** dive;
   const cam = camera({
@@ -122,7 +122,7 @@ export function BidZoom() {
             ry: c.a,
             alpha: shown * (isWinner ? 1 : 1 - span(z, 0.1, 0.45)),
             fill: isWinner ? won : 0,
-            beat: sway + c.pos[0], // not all in step
+            spin: sway * (isWinner && won > 0.3 ? 3 : 0.9),
             shift: sway * 0.8,
           });
           if (c.k < 0) continue;
