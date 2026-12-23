@@ -115,8 +115,8 @@
   margin-right: -40px;
 }
 
-/* Just tall enough for the three cards, and short enough for a laptop window
-   to show all of them (120px: nav, caption and the space around). */
+/* Just tall enough for the plate and its labels, and short enough for a laptop
+   window to show all of it (120px: nav, caption and the space around). */
 .ln-hero canvas {
   height: min(44vw, 566px, max(440px, 100svh - 120px));
 }
@@ -130,6 +130,7 @@
   color: var(--text-2);
   font-size: 13px;
   line-height: 18px;
+  text-align: center;
   opacity: 0;
 }
 
@@ -137,11 +138,26 @@
   margin: 0;
 }
 
+/* The name and price sit low until the verdict comes in under them. */
+.ln-tag p:not(.ln-tag-v) {
+  translate: 0 1.35em;
+  transition:
+    translate 0.45s var(--lp-ease),
+    color 0.3s;
+}
+
+.ln-tag .ln-tag-p:not(.ln-tag-v) {
+  translate: 0 0.72em;
+}
+
+.ln-tag.is-on p:not(.ln-tag-v) {
+  translate: 0 0;
+}
+
 .ln-tag .ln-tag-p {
   font-size: 24px;
   line-height: 29px;
   letter-spacing: -0.03em;
-  transition: color 0.3s;
 }
 
 .ln-tag.is-on .ln-tag-p {
@@ -154,8 +170,8 @@
   opacity: 0;
   transform: translateY(-4px);
   transition:
-    opacity 0.35s 0.35s,
-    transform 0.45s 0.35s var(--lp-ease);
+    opacity 0.3s 0.15s,
+    transform 0.45s 0.15s var(--lp-ease);
 }
 
 .ln-tag.is-on .ln-tag-v {

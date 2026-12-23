@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { CARD, camera, clamp, drawCard, ease, mix, placed, skinFor, type Camera } from "@/lib/line3d";
+import { camera, clamp, drawGpu, ease, mix, placed, skinFor, type Camera } from "@/lib/line3d";
+import { GPU_IN, SLOT, TOWER, TOWERS, clipAbove, gpuAt, sized } from "@/lib/lineAuction";
 import { DEPTH, ringAt } from "./BidZoom";
 import { COINS, GREEN, PITCH, SILVER, STEP, drawStack } from "./EscrowStacks";
 import { drawLight } from "./FileSheets";
@@ -10,7 +11,7 @@ import { isPaused, useReducedMotion } from "./motion";
 import { thread, type Part } from "./handover";
 
 // One object that travels down the page and becomes the picture of each next
-// section: the three graphics cards fly into the ring, the winning bar unfolds
+// section: the GPUs slide out of their servers and fly into the ring, the winning bar unfolds
 // into a sheet of work, the pile of sheets slides into the panel as one file,
 // the panel moves over and its rows turn into the escrow, the coins turn on
 // their edge and become the hours, and the grains of the solid become the
@@ -149,7 +150,7 @@ function between(a: Element | null, b: Element | null, section: string, vh: numb
   return [start, max(end, start + 160)];
 }
 
-/** 1. The three cards of the opening take their places in the ring. */
+/** 1. The GPUs rise out of the three servers and take their places in the ring. */
 const cards: Leg = {
   from: ["hero"],
   to: ["ring"],
@@ -166,21 +167,44 @@ const cards: Leg = {
     const b = boxOf(to);
     const { p, sway } = thread.ring;
     const ring = ringAt(p, sway, b.w, b.h);
-    for (let i = 2; i >= 0; i--) {
-      const m = ease(clamp(k * 1.12 - i * 0.06));
-      const card = hero.cards[i];
+    const skin = skinFor(dark);
+    for (const i of [1, 0, 2]) {
       const goal = ring.cards.find((c) => c.k === i);
-      if (!card || !goal) continue;
-      const c0 = hero.cam(card.pos);
+      if (!goal) continue;
+      // B stands highest, so it leaves first.
+      const u = clamp(k * 1.1 - [0.05, 0, 0.1][i]);
+      const out = mix(hero.out[i], 1, ease(u / 0.1));
+      const m = ease((u - 0.08) / 0.92);
+      const spot = gpuAt(i, out);
+      const beat = mix(hero.beat, sway, m);
+      if (m <= 0) {
+        // Still in the opening's own view, coming out of the server.
+        const seenFrom: Camera = (v) => {
+          const s = hero.cam(v);
+          return [s[0] + a.x, s[1] + a.y, s[2]];
+        };
+        g.save();
+        clipAbove(g, placed(seenFrom, TOWERS[i]), TOWER.H, SLOT.X, SLOT.Z);
+        drawGpu(g, sized(seenFrom, spot, GPU_IN), { skin, ry: -PI / 2, beat });
+        g.restore();
+        continue;
+      }
+      const c0 = hero.cam(spot);
       const c1 = ring.cam(goal.pos);
       const eye = DEPTH + c1[2];
       const lift = sin(m * PI);
+      // It turns the same way as the others and just over half way round.
+      const first = hero.yaw - PI / 2;
+      const last = goal.a - TAU * Math.round((goal.a - first - 3.4) / TAU);
+      const y = mix(a.y + c0[1], b.y + c1[1], m) - lift * 14;
+      // On the way it stays below the nav instead of leaving with the opening.
+      const held = max(0, 130 - y) * ease(m * 7) * (1 - ease((m - 0.55) / 0.45));
       const own = camera({
-        yaw: mix(hero.yaw, goal.a, m),
-        pitch: mix(hero.pitch, ring.pitch, m) + lift * 0.22,
-        scale: hero.scale ** (1 - m) * ((ring.scale * DEPTH) / eye) ** m,
+        yaw: mix(first, last, m),
+        pitch: mix(hero.pitch, ring.pitch, m) + lift * 0.12,
+        scale: (hero.scale * GPU_IN) ** (1 - m) * ((ring.scale * DEPTH) / eye) ** m,
         x: mix(a.x + c0[0], b.x + c1[0], m),
-        y: mix(a.y + c0[1], b.y + c1[1], m) - lift * 14,
+        y: y + held,
         f: m < 0.01 ? 0 : eye / m,
       });
       // The last stretch settles into the ring's own perspective.
@@ -192,13 +216,7 @@ const cards: Leg = {
         const e = target(v);
         return [mix(s[0], e[0] + b.x, w), mix(s[1], e[1] + b.y, w), s[2]];
       };
-      drawCard(g, cam, {
-        skin: skinFor(dark),
-        alpha: mix(card.alpha, 1, m),
-        fill: card.fill * (1 - ease(m * 1.6)),
-        spin: mix(hero.spin, sway * 0.8, m) + m * 9,
-        shift: hero.shift,
-      });
+      drawGpu(g, cam, { skin, beat: mix(beat, sway + goal.pos[0], m) });
     }
   },
 };

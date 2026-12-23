@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { CARD, camera, clamp, drawCard, ease, mix, placed, skinFor, span } from "@/lib/line3d";
+import { GPU, camera, clamp, drawGpu, ease, mix, placed, skinFor, span } from "@/lib/line3d";
 import { isPaused, startStage, useReducedMotion } from "./motion";
 import { isOff, thread } from "./handover";
 
@@ -44,11 +44,11 @@ export function ringAt(p: number, sway: number, w: number, h: number) {
   const bid = span(p, 0.36, 0.5);
   const won = span(p, 0.6, 0.7);
   const turn = mix(TURN, 0, ease(p / 0.55)) + Math.sin(sway * 0.35) * 0.05 * (1 - span(p, 0.5, 0.6));
-  const lift = bid * 0.95;
-  const fit = (small ? w * 0.56 : Math.min(w * 0.35, h * 0.585)) / RADIUS;
-  // Enough zoom for the winner's side to be four times as tall as the window.
-  const full = (4 * h) / (2 * CARD.H * fit);
-  const to = ease(z * 2.4); // the camera's aim moves from the ring to the winner's side
+  const lift = bid * 0.7;
+  const fit = (small ? w * 0.56 : Math.min(w * 0.35, h * 0.55)) / RADIUS;
+  // Enough zoom for the winner's face to be four times as tall as the window.
+  const full = (4 * h) / (2 * GPU.H * fit);
+  const to = ease(z * 2.4); // the camera's aim moves from the ring to the winner's chip
   const tilt = mix(small ? 1 : 0.58, small ? 0.74 : 0.5, won);
   const pitch = mix(tilt, 0.2, dive);
   const scale = fit * (small ? 1.75 : 1.8) ** (1 - pulled) * full ** dive;
@@ -56,9 +56,9 @@ export function ringAt(p: number, sway: number, w: number, h: number) {
     pitch,
     scale,
     x: w / 2,
-    y: h * mix(small ? 0.5 : 0.47, 0.5, to),
+    y: h * mix(small ? 0.5 : 0.45, 0.5, to),
     f: DEPTH,
-    at: [0, lift * to, (RADIUS + CARD.W) * to],
+    at: [0, lift * to, (RADIUS + GPU.D) * to],
   });
   const cards = Array.from({ length: COUNT }, (_, i) => {
     const a = turn + (i / COUNT) * Math.PI * 2;
@@ -116,22 +116,34 @@ export function BidZoom() {
           if (waiting && c.k >= 0) continue;
           const isWinner = c.k === WINNER;
           const shown = c.k < 0 ? mix(1, 0.3, bid) : isWinner ? 1 : mix(1, 0.3, won);
-          drawCard(g, cam, {
+          drawGpu(g, cam, {
             skin: skinFor(dark),
             pos: c.pos,
             ry: c.a,
             alpha: shown * (isWinner ? 1 : 1 - span(z, 0.1, 0.45)),
             fill: isWinner ? won : 0,
-            spin: sway * (isWinner && won > 0.3 ? 3 : 0.8),
+            beat: sway + c.pos[0], // not all in step
             shift: sway * 0.8,
           });
           if (c.k < 0) continue;
-          const at = placed(cam, c.pos, c.a)([0, -CARD.H - 0.14, CARD.W]);
+          const at = placed(cam, c.pos, c.a)([0, -GPU.H - 0.28, GPU.D]);
           const edge = small ? 38 : 0;
           const x = clamp(at[0], edge, w - edge);
           const y = at[1] + (small && !isWinner ? 34 : 6);
           tags[c.k].style.transform = `translate(-50%, 0) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
           tags[c.k].style.opacity = String(span(p, 0.42, 0.5) * (isWinner ? 1 : 1 - won) * (1 - span(z, 0, 0.2)));
+        }
+
+        // Until the section is in place its upper edge is in sight, so the ring fades out towards it.
+        const soft = calm ? 0 : 1 - span(p, 0, 0.04);
+        if (soft > 0) {
+          const veil = g.createLinearGradient(0, 0, 0, 110);
+          veil.addColorStop(0, `rgba(0,0,0,${soft})`);
+          veil.addColorStop(1, "rgba(0,0,0,0)");
+          g.globalCompositeOperation = "destination-out";
+          g.fillStyle = veil;
+          g.fillRect(0, 0, w, 110);
+          g.globalCompositeOperation = "source-over";
         }
 
         if (calm) return;

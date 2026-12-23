@@ -67,7 +67,7 @@ export function placed(cam: Camera, pos: P3, ry = 0): Camera {
   return (p) => cam([p[0] * c + p[2] * s + pos[0], p[1] + pos[1], p[2] * c - p[0] * s + pos[2]]);
 }
 
-function trace(g: G, q: ArrayLike<Projected>, close = false) {
+export function trace(g: G, q: ArrayLike<Projected>, close = false) {
   g.beginPath();
   for (let i = 0; i < q.length; i++) {
     if (i) g.lineTo(q[i][0], q[i][1]);
@@ -86,202 +86,226 @@ function area(q: Projected[]) {
   return a;
 }
 
-/* ---------- Graphics card ---------- */
+/* ---------- Any solid ---------- */
 
-// 2.9 units long. The corners on the fan end are cut; the ports sit on the other end.
-export const CARD = { L: 1.45, W: 0.62, H: 0.2 } as const;
-const { L, W, H } = CARD;
-const CUT = 0.17;
+export type Paint = string | CanvasGradient;
+export type Line = { pts: P3[]; close: boolean };
+/** Lines for one color, drawn as a single path. */
+export function wires(g: G, P: Camera, list: readonly Line[], color: string, width = 0.75) {
+  g.beginPath();
+  for (const l of list) {
+    l.pts.forEach((p, i) => {
+      const q = P(p);
+      if (i) g.lineTo(q[0], q[1]);
+      else g.moveTo(q[0], q[1]);
+    });
+    if (l.close) g.closePath();
+  }
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.stroke();
+}
 
-type Line = { pts: P3[]; close: boolean };
-const loop = (pts: P3[]): Line => ({ pts, close: true });
-const open = (pts: P3[]): Line => ({ pts, close: false });
+/** Corners of a rectangle with round corners, clockwise. */
+export function rounded(w: number, d: number, r: number, steps = 3): [number, number][] {
+  const out: [number, number][] = [];
+  for (let c = 0; c < 4; c++) {
+    const sx = c === 0 || c === 3 ? 1 : -1;
+    const sz = c < 2 ? 1 : -1;
+    for (let i = 0; i <= steps; i++) {
+      const a = ((c + i / steps) * PI) / 2;
+      out.push([sx * (w / 2 - r) + r * cos(a), sz * (d / 2 - r) + r * sin(a)]);
+    }
+  }
+  return out;
+}
 
-const ring = (cx: number, r: number, n = 44): P3[] =>
-  Array.from({ length: n }, (_, i): P3 => [cx + r * cos((i / n) * TAU), H, r * sin((i / n) * TAU)]);
-const screw = (cx: number, cz: number): P3[] =>
-  Array.from({ length: 10 }, (_, i): P3 => [cx + 0.026 * cos((i / 10) * TAU), H, cz + 0.026 * sin((i / 10) * TAU)]);
+const turns = (p: P3, q: P3, r: P3) => {
+  const a = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+  const b = [r[0] - q[0], r[1] - q[1], r[2] - q[2]];
+  const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return dot < 0.85 * Math.hypot(a[0], a[1], a[2]) * Math.hypot(b[0], b[1], b[2]);
+};
 
-const OUTLINE = [
-  [-L, -W],
-  [L - CUT, -W],
-  [L, -W + CUT],
-  [L, W - CUT],
-  [L - CUT, W],
-  [-L, W],
-] as const;
-const TOP = OUTLINE.map(([x, z]): P3 => [x, H, z]);
-const BOTTOM = OUTLINE.map(([x, z]): P3 => [x, -H, z]);
-
-// Top, bottom, then the six sides. `sign` is the screen winding when seen from outside.
-const FACES: { pts: P3[]; sign: 1 | -1 }[] = [
-  { pts: TOP, sign: 1 },
-  { pts: BOTTOM, sign: -1 },
-  ...OUTLINE.map((_, i) => {
-    const j = (i + 1) % OUTLINE.length;
-    return { pts: [TOP[i], TOP[j], BOTTOM[j], BOTTOM[i]], sign: -1 as const };
-  }),
-];
-const FACE_TOP = 0;
-const FACE_FRONT = 6;
-const FACE_PORTS = 7;
-
-const FANS = [-0.7, 0.77];
-const TOP_LINES: Line[] = [
-  loop(OUTLINE.map(([x, z]): P3 => [x - Math.sign(x) * 0.07, H, z - Math.sign(z) * 0.07])),
-  ...FANS.flatMap((x) => [loop(ring(x, 0.47)), loop(ring(x, 0.43)), loop(ring(x, 0.14, 24)), loop(ring(x, 0.08, 18))]),
-  ...Array.from({ length: 9 }, (_, i) =>
-    open([
-      [-0.12 + i * 0.038, H, -0.44],
-      [-0.12 + i * 0.038, H, 0.44],
-    ]),
-  ),
-  ...[-1.32, 1.2].flatMap((x) => [loop(screw(x, -0.48)), loop(screw(x, 0.48))]),
-];
-
-const panel = (x0: number, x1: number, y0: number, y1: number, z: number): P3[] => [
-  [x0, y0, z],
-  [x1, y0, z],
-  [x1, y1, z],
-  [x0, y1, z],
-];
-const FRONT_LINES: Line[] = [
-  loop(panel(-1.2, -0.32, 0.085, -0.085, W)),
-  loop(panel(-0.12, 0.16, H, 0.07, W)),
-  ...Array.from({ length: 20 }, (_, i) =>
-    open([
-      [0.32 + i * 0.042, 0.1, W],
-      [0.32 + i * 0.042, -0.1, W],
-    ]),
-  ),
-];
-
-const PX = -L - 0.045;
-const PLATE: P3[] = [
-  [PX, H + 0.07, -W - 0.03],
-  [PX, H + 0.07, W + 0.1],
-  [PX, -H - 0.12, W + 0.1],
-  [PX, -H - 0.12, -W - 0.03],
-];
-const PLATE_BACK = PLATE.map(([, y, z]): P3 => [-L, y, z]);
-const PORT_LINES: Line[] = [
-  ...[-0.46, -0.18, 0.1, 0.38].map((z) =>
-    loop([
-      [PX, 0.1, z - 0.1],
-      [PX, 0.1, z + 0.1],
-      [PX, 0.02, z + 0.1],
-      [PX, 0.02, z - 0.1],
-    ]),
-  ),
-  ...Array.from({ length: 16 }, (_, i) =>
-    open([
-      [PX, -0.05, -0.5 + i * 0.066],
-      [PX, -0.18, -0.5 + i * 0.066],
-    ]),
-  ),
-];
-const CONNECTOR = panel(-0.75, 0.55, -H, -H - 0.08, W - 0.1);
-
-export function drawCard(
+/**
+ * A convex outline pulled straight from `cap` to `base`. Both list the same
+ * corners, clockwise for someone looking at the cap from outside.
+ */
+export function drawSolid(
   g: G,
-  cam: Camera,
-  o: {
-    skin: Skin;
-    pos?: P3;
-    ry?: number;
-    alpha?: number;
-    /** 0 to 1: how much of the front side the winner's green has filled. */
-    fill?: number;
-    /** Fan angle in radians. */
-    spin?: number;
-    /** Slow drift of the green along the side. */
-    shift?: number;
-  },
+  P: Camera,
+  cap: readonly P3[],
+  base: readonly P3[],
+  o: { skin: Skin; alpha?: number; width?: number; cap?: Paint; side?: (left: number, right: number) => Paint; fill?: number; line?: string },
 ) {
-  const { skin, pos = [0, 0, 0], ry = 0, alpha = 1, fill = 0, spin = 0, shift = 0 } = o;
-  if (alpha < 0.01) return;
-  const P = placed(cam, pos, ry);
-  const quads = FACES.map((f) => f.pts.map(P));
-  const near = FACES.map((f, i) => area(quads[i]) * f.sign > 0);
-
-  const stroke = (pts: Projected[], close: boolean, color: string, width: number) => {
-    trace(g, pts, close);
+  const { skin, alpha = 1, width = 1.05, fill = 0, line = skin.edge } = o;
+  const n = cap.length;
+  const a = cap.map(P);
+  const b = base.map(P);
+  const next = (i: number) => (i + 1) % n;
+  const up = area(a) > 0;
+  const down = area(b) < 0;
+  const near = a.map((_, i) => area([a[i], a[next(i)], b[next(i)], b[i]]) < 0);
+  const seen: Projected[][] = [];
+  const back: Projected[][] = [];
+  for (let i = 0; i < n; i++) {
+    const j = next(i);
+    const h = (i + n - 1) % n;
+    (up || near[i] ? seen : back).push([a[i], a[j]]);
+    (down || near[i] ? seen : back).push([b[i], b[j]]);
+    if (near[h] !== near[i]) seen.push([a[i], b[i]]);
+    else if (turns(cap[h], cap[i], cap[j])) (near[i] ? seen : back).push([a[i], b[i]]);
+  }
+  const strokes = (list: Projected[][], color: string, w: number) => {
+    g.beginPath();
+    for (const [p, q] of list) {
+      g.moveTo(p[0], p[1]);
+      g.lineTo(q[0], q[1]);
+    }
     g.strokeStyle = color;
-    g.lineWidth = width;
+    g.lineWidth = w;
     g.stroke();
   };
-  const paper = (pts: Projected[]) => {
-    trace(g, pts, true);
+  const cover = (q: Projected[], paint?: Paint) => {
+    trace(g, q, true);
     g.globalAlpha = alpha * skin.pa;
     g.fillStyle = skin.paper;
     g.fill();
-    g.globalAlpha = alpha;
-  };
-  const lines = (list: Line[], color: string) => list.forEach((l) => stroke(l.pts.map(P), l.close, color, 0.75));
-  const portPlate = () => {
-    const a = PLATE.map(P);
-    const b = PLATE_BACK.map(P);
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
-      const edge = [a[i], a[j], b[j], b[i]];
-      paper(edge);
-      stroke(edge, true, skin.edge, 0.8);
+    if (paint && fill > 0) {
+      g.globalAlpha = alpha * fill;
+      g.fillStyle = paint;
+      g.fill();
     }
-    paper(a);
-    lines(PORT_LINES, skin.det);
-    stroke(a, true, skin.edge, 1.05);
+    g.globalAlpha = alpha;
   };
 
   g.globalAlpha = alpha;
-  const connector = CONNECTOR.map(P);
-  paper(connector);
-  stroke(connector, true, skin.det, 0.8);
-  quads.forEach((q, i) => near[i] || stroke(q, true, skin.hid, 0.75));
-  if (!near[FACE_PORTS]) portPlate();
+  strokes(back, skin.hid, 0.75);
+  // The sides that face the viewer are one strip, so no seams show between them.
+  const first = near.findIndex((v, i) => v && !near[(i + n - 1) % n]);
+  if (first >= 0) {
+    const strip: Projected[] = [a[first]];
+    const under: Projected[] = [b[first]];
+    for (let i = first; near[i]; i = next(i)) {
+      strip.push(a[next(i)]);
+      under.unshift(b[next(i)]);
+      if (next(i) === first) break;
+    }
+    const q = [...strip, ...under];
+    const xs = q.map((p) => p[0]);
+    cover(q, o.side?.(min(...xs), max(...xs)));
+  }
+  if (up) cover(a, o.cap);
+  else if (down) cover(b, o.cap);
+  strokes(seen, line, width);
+  g.globalAlpha = 1;
+}
 
-  quads.forEach((q, i) => {
-    if (!near[i]) return;
-    paper(q);
-    if (i !== FACE_FRONT || fill <= 0) return;
-    const middle = (k: number) => [(q[k][0] + q[3 - k][0]) / 2, (q[k][1] + q[3 - k][1]) / 2] as const;
-    const from = middle(1);
-    const to = middle(0);
+/* ---------- GPU ---------- */
+
+// The accelerator that slides out of a server: it stands on its contacts and
+// has no fans. A chip with its memory sits in the middle of a finned cooler.
+export const GPU = { L: 1.3, H: 0.66, D: 0.13 } as const;
+const GC = 0.2;
+const G_OUT: [number, number][] = [
+  [-GPU.L, -GPU.H],
+  [-GPU.L, GPU.H],
+  [GPU.L - GC, GPU.H],
+  [GPU.L, GPU.H - GC],
+  [GPU.L, -GPU.H],
+];
+const flat = (z: number, pts: readonly (readonly [number, number])[]): P3[] => pts.map(([x, y]): P3 => [x, y, z]);
+const boxXY = (x0: number, x1: number, y0: number, y1: number): [number, number][] => [
+  [x0, y0],
+  [x0, y1],
+  [x1, y1],
+  [x1, y0],
+];
+const G_TAB = boxXY(-0.72, 0.6, -GPU.H - 0.13, -GPU.H);
+const gz: number = GPU.D;
+const line2 = (x0: number, y0: number, x1: number, y1: number, z = gz): Line => ({ pts: [[x0, y0, z], [x1, y1, z]], close: false });
+const rect2 = (x0: number, x1: number, y0: number, y1: number, z = gz): Line => ({ pts: flat(z, boxXY(x0, x1, y0, y1)), close: true });
+const circle2 = (cx: number, cy: number, r: number, n = 40, z = gz): Line => ({
+  pts: Array.from({ length: n }, (_, i): P3 => [cx + r * cos((i / n) * TAU), cy + r * sin((i / n) * TAU), z]),
+  close: true,
+});
+const G_FINGERS = Array.from({ length: 15 }, (_, i) => line2(-0.65 + i * 0.085, -GPU.H - 0.11, -0.65 + i * 0.085, -GPU.H - 0.01, 0.03));
+const ROWS = [-0.27, 0, 0.27];
+const G_CHIP: Line[] = [
+  rect2(-0.62, 0.62, -0.47, 0.47),
+  rect2(-0.2, 0.2, -0.36, 0.36),
+  rect2(-0.13, 0.13, -0.29, 0.29),
+  ...[-1, 1].flatMap((side) => ROWS.map((y) => rect2(side * 0.43 - 0.11, side * 0.43 + 0.11, y - 0.1, y + 0.1))),
+];
+const G_FINS: Line[] = [
+  ...Array.from({ length: 9 }, (_, i) => line2(-1.18 + i * 0.058, -0.53, -1.18 + i * 0.058, 0.53)),
+  ...Array.from({ length: 7 }, (_, i) => line2(0.75 + i * 0.058, -0.53, 0.75 + i * 0.058, 0.53)),
+];
+// The wires between the memory and the chip.
+const G_WIRES: Line[] = [-1, 1].flatMap((side) => ROWS.flatMap((y) => [-0.05, 0, 0.05].map((d) => line2(side * 0.32, y + d, side * 0.2, y + d))));
+const G_BACK: Line[] = [
+  rect2(-1.18, 1.02, -0.54, 0.54, -gz),
+  rect2(-0.36, 0.36, -0.36, 0.36, -gz),
+  line2(-0.36, -0.36, 0.36, 0.36, -gz),
+  line2(-0.36, 0.36, 0.36, -0.36, -gz),
+  ...[-0.36, 0.36].flatMap((x) => [-0.36, 0.36].map((y) => circle2(x, y, 0.05, 10, -gz))),
+  ...Array.from({ length: 6 }, (_, i) => line2(0.6 + i * 0.06, -0.3, 0.6 + i * 0.06, 0.3, -gz)),
+];
+const G_PLATE = boxXY(-GPU.L - 0.05, -GPU.L, -GPU.H - 0.2, GPU.H + 0.09);
+
+export function drawGpu(
+  g: G,
+  cam: Camera,
+  o: { skin: Skin; pos?: P3; ry?: number; alpha?: number; fill?: number; /** Seconds, for the work that runs through the chip. */ beat?: number; shift?: number },
+) {
+  const { skin, pos = [0, 0, 0], ry = 0, alpha = 1, fill = 0, beat = 0, shift = 0 } = o;
+  if (alpha < 0.01) return;
+  const P = placed(cam, pos, ry);
+  g.globalAlpha = alpha;
+  const face = flat(gz, G_OUT).map(P);
+  const front = area(face) > 0;
+  const plate = () => drawSolid(g, P, flat(gz + 0.05, G_PLATE), flat(-gz - 0.05, G_PLATE), { skin, alpha, width: 0.9 });
+  const tab = () => {
+    drawSolid(g, P, flat(0.03, G_TAB), flat(-0.03, G_TAB), { skin, alpha, width: 0.8 });
+    g.globalAlpha = alpha;
+    wires(g, P, G_FINGERS, skin.det);
+  };
+  const leftFirst = P([-GPU.L, 0, 0])[2] > P([GPU.L, 0, 0])[2];
+  tab();
+  if (leftFirst) plate();
+  drawSolid(g, P, flat(gz, G_OUT), flat(-gz, G_OUT), { skin, alpha });
+  g.globalAlpha = alpha;
+  if (front && fill > 0) {
+    // The green enters at the bracket and runs to the cut corner.
+    const e = clamp(fill) * 2 * GPU.L - GPU.L;
+    const part = G_OUT.map(([x, y]): [number, number] => [min(x, e), y]);
+    const from = P([-GPU.L, 0, gz]);
+    const to = P([GPU.L, 0, gz]);
     const paint = g.createLinearGradient(from[0], from[1], to[0], to[1]);
-    [0, 0.36, 0.7, 1].forEach((s, k) => {
-      const drift = k % 3 ? sin(shift + k) * 0.07 : 0;
-      paint.addColorStop(clamp(s + drift), RAMP[k]);
-    });
-    // The green enters from the ports and runs to the fan end.
-    const e = clamp(fill);
-    const part = q.map((p, k): Projected => {
-      if (k !== 0 && k !== 3) return p;
-      const start = q[k ? 2 : 1];
-      return [mix(start[0], p[0], e), mix(start[1], p[1], e), 0];
-    });
-    trace(g, part, true);
+    [0, 0.36, 0.7, 1].forEach((v, k) => paint.addColorStop(clamp(v + (k % 3 ? sin(shift + k) * 0.07 : 0)), RAMP[k]));
+    trace(g, flat(gz, part).map(P), true);
     g.fillStyle = paint;
     g.fill();
-  });
-
-  if (near[FACE_TOP]) {
-    lines(TOP_LINES, skin.det);
-    FANS.forEach((x, k) => {
-      const dir = k ? -1 : 1;
-      for (let b = 0; b < 9; b++) {
-        const a0 = (b / 9) * TAU + spin * dir;
-        const blade: Projected[] = [];
-        for (let s = 0; s <= 6; s++) {
-          const r = mix(0.145, 0.425, s / 6);
-          const a = a0 + dir * (s / 6) ** 1.3 * 0.85;
-          blade.push(P([x + r * cos(a), H, r * sin(a)]));
-        }
-        stroke(blade, false, skin.det, 0.8);
-      }
-    });
+    wires(g, P, [{ pts: flat(gz, G_OUT), close: true }], skin.edge, 1.05);
   }
-  if (near[FACE_FRONT]) lines(FRONT_LINES, fill > 0.5 ? "#ffffffb0" : skin.det);
-  quads.forEach((q, i) => near[i] && stroke(q, true, skin.edge, 1.05));
-  if (near[FACE_PORTS]) portPlate();
+  if (front) {
+    const det = fill > 0.5 ? "#ffffffc0" : skin.det;
+    const strong = fill > 0.5 ? "#ffffff" : skin.edge;
+    wires(g, P, G_FINS, det);
+    // The rows of memory answer in turn.
+    const row = Math.floor(beat * 2.2) % 3;
+    const glow = 0.5 - 0.5 * cos(((beat * 2.2) % 1) * TAU);
+    for (const side of [-1, 1]) {
+      trace(g, flat(gz, boxXY(side * 0.43 - 0.11, side * 0.43 + 0.11, ROWS[row] - 0.1, ROWS[row] + 0.1)).map(P), true);
+      g.globalAlpha = alpha * glow * 0.75;
+      g.fillStyle = fill > 0.5 ? "#ffffff" : RAMP[2];
+      g.fill();
+    }
+    g.globalAlpha = alpha;
+    wires(g, P, G_WIRES, det);
+    wires(g, P, G_CHIP, strong, 0.85);
+  } else if (area(flat(-gz, G_OUT).map(P)) < 0) wires(g, P, G_BACK, skin.det);
+  if (!leftFirst) plate();
   g.globalAlpha = 1;
 }
 

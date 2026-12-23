@@ -13,8 +13,8 @@ export const thread: {
   away: number;
   /** Seconds of the escrow story that Thread has already told on the way there. */
   lead: number;
-  /** The three cards of the opening, as last drawn. */
-  hero?: { cam: Camera; yaw: number; pitch: number; scale: number; spin: number; shift: number; cards: { pos: readonly [number, number, number]; fill: number; alpha: number }[] };
+  /** The opening as last drawn, and how far each GPU was out of its server. */
+  hero?: { cam: Camera; yaw: number; pitch: number; scale: number; beat: number; out: number[] };
   /** Where the zoom section stands in its own scroll. */
   ring: { p: number; sway: number };
   /** The two stacks of the escrow panel, as last drawn. */
