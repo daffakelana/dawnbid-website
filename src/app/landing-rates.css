@@ -1,0 +1,245 @@
+/* ==========================================================================
+   Rates (RateHours.tsx, 2026-12-23). A black panel in both themes: words and
+   one price on the left, a solid built from small marks on the right, and one
+   mark per hour along the bottom, as tall as the rate at that deadline.
+   Grey is everything waiting, green is what the chosen deadline covers.
+   Everything here is prefixed rs-.
+   ========================================================================== */
+
+.rs {
+  --rs-pad: clamp(20px, 3.4vw, 44px);
+}
+
+.rs-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head solid"
+    "price solid"
+    "hours hours";
+  height: clamp(600px, 52vw, 680px);
+  padding: var(--rs-pad);
+  overflow: hidden;
+  border-radius: 12px;
+  background: #131313;
+  color: var(--text);
+}
+
+/* ---------- Words and price ---------- */
+
+.rs-head {
+  grid-area: head;
+}
+
+.rs-head .sh-tick {
+  display: none;
+}
+
+.rs-price {
+  grid-area: price;
+  align-self: center;
+}
+
+.rs-price p {
+  margin: 0;
+}
+
+.rs-say {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 500;
+}
+
+.rs-price .rs-v {
+  display: flex;
+  margin-left: -0.05em;
+  font-size: clamp(72px, 8.4vw, 112px);
+  line-height: 1.06;
+  letter-spacing: -0.06em;
+}
+
+.rs-n {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* ---------- The solid ---------- */
+
+.rs-solid {
+  grid-area: solid;
+  display: block;
+  /* Taller than its cell: the marks below are short on this side. */
+  align-self: center;
+  width: 100%;
+  height: calc(100% + 56px);
+  min-height: 0;
+  margin-block: -28px;
+}
+
+/* ---------- Hours ---------- */
+
+.rs-hours {
+  --tall: clamp(96px, 10vw, 136px);
+  grid-area: hours;
+  position: relative;
+  min-width: 0;
+  height: calc(var(--tall) + 44px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rs-marks i {
+  position: absolute;
+  bottom: 44px;
+  left: calc(var(--x) * (100% - 3px));
+  width: 1px;
+  height: calc(var(--l) * var(--tall));
+  background: #4d4d4d;
+  transform-origin: bottom;
+  /* The light runs along the hours to the new deadline. */
+  transition:
+    background 0.35s calc(var(--x) * 0.45s),
+    width 0.35s calc(var(--x) * 0.45s);
+}
+
+/* Brighter the closer to the deadline. */
+.rs-marks i[data-is="on"] {
+  background: color-mix(in srgb, #0cdda0 calc(35% + 50% * var(--h) / var(--n)), #131313);
+}
+
+.rs-marks i[data-is="end"] {
+  width: 3px;
+  background: #0cdda0;
+}
+
+.rs-stop {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--x) * 100%);
+  display: grid;
+  place-content: end center;
+  width: 56px;
+  height: 44px;
+  padding-bottom: 6px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  translate: -50% 0;
+}
+
+.rs-stop:first-of-type {
+  place-content: end start;
+  translate: 0 0;
+}
+
+.rs-stop:last-of-type {
+  place-content: end;
+  translate: -100% 0;
+}
+
+.rs-stop input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rs-stop:hover,
+.rs-stop:has(:checked) {
+  color: var(--text);
+}
+
+.rs-stop:has(:checked) {
+  font-weight: 600;
+}
+
+.rs-stop:has(:focus-visible) span {
+  border-radius: 4px;
+  outline: 2px solid #0cdda0;
+  outline-offset: 4px;
+}
+
+/* ---------- Motion ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .rs-say {
+    animation: rs-say 0.5s var(--lp-ease);
+  }
+
+  /* First view: the marks grow from the ground, hour after hour. */
+  [data-reveal="wait"] .rs-marks i {
+    transform: scaleY(0);
+  }
+
+  [data-reveal="in"] .rs-marks i {
+    animation: rs-grow 0.8s var(--lp-ease) calc(var(--x) * 0.5s) backwards;
+  }
+}
+
+@keyframes rs-say {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes rs-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-marks i {
+    transition: none;
+  }
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 720px) {
+  .rs-in {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "head"
+      "solid"
+      "price"
+      "hours";
+    height: auto;
+  }
+
+  .rs-solid {
+    height: clamp(260px, 74vw, 420px);
+    margin-block: 8px 12px;
+  }
+
+  .rs-hours {
+    --tall: 84px;
+    margin-top: 28px;
+  }
+
+  /* One mark every two hours after the sixth, or they would touch. */
+  .rs-marks i[data-odd] {
+    display: none;
+  }
+
+  .rs-stop {
+    width: 48px;
+  }
+}
+
+/* No JavaScript: the words, the price and the hours, without the drawing. */
+@media (scripting: none) {
+  .rs-solid {
+    display: none;
+  }
+}

@@ -1,0 +1,1074 @@
+/* ==========================================================================
+   v28 Line-drawn landing (2026-12-23). The user picked this direction from the
+   prototype in docs/rancangan-fajar/v8: a white page, 3D as thin isometric
+   lines (lib/line3d.ts), the winner filled with the logo greens, one section
+   that zooms with the scroll, and panels in DawnBid's own colours only.
+   Everything here is prefixed ln-. Loaded after landing.css.
+   ========================================================================== */
+
+.lp {
+  --ln-deep: #16433c;
+  --ln-fill: #037864;
+  --ln-lit: #0cdda0;
+  --ln-tint: #dcf1ea;
+  --ln-tint-ink: #0d2a25;
+  --ln-tint-ink-2: #2f544d;
+  --ln-tint-on: var(--ln-fill);
+  --ln-silver: #ececec;
+  --ln-row: #cfd6d4;
+  --ln-sheet: #ffffffe6;
+  --ln-edge: #38403e;
+  --ln-edge-2: #98a29f;
+}
+
+[data-theme="dark"] .lp {
+  --ln-tint: #14332d;
+  --ln-tint-ink: #eafaf4;
+  --ln-tint-ink-2: #a9cbc2;
+  --ln-tint-on: #58d5ba;
+  --ln-silver: #212121;
+  --ln-row: #3a4240;
+  --ln-sheet: #202423e6;
+  --ln-edge: #cfd8d5;
+  --ln-edge-2: #6f7a77;
+}
+
+/* More air between the sections than the rest of the site uses. */
+.lp-sec:not(.go-strip) {
+  padding-block: clamp(92px, 11vw, 164px);
+}
+
+.ln-panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 12px;
+}
+
+.lp-head + .ln-panel {
+  margin-top: clamp(32px, 4vw, 52px);
+}
+
+.ln-panel canvas,
+.ln-hero canvas,
+.ln-globe canvas,
+.ln-zoom canvas {
+  display: block;
+  width: 100%;
+}
+
+.ln-duo {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5.5vw, 80px);
+  align-items: center;
+}
+
+.ln-duo.is-flip {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.ln-duo .lp-head-wide {
+  display: block;
+}
+
+.ln-duo .lp-head + .lp-p {
+  margin-top: 18px;
+}
+
+.ln-cap {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* ---------- 1. Opening ---------- */
+
+/* Close under the nav; only a tall window gets more air above. */
+.lp-open {
+  align-content: start;
+  align-items: center;
+  padding-top: clamp(14px, 14px + (100svh - 760px) * 0.2, 60px);
+}
+
+/* The rest of the window stays empty, so the ring of cards in the next section
+   does not show with its top cut off. */
+@media (min-width: 961px) {
+  .lp-open {
+    min-height: min(100svh - 60px, 940px);
+  }
+}
+
+.lp-copy,
+.lp-vis {
+  align-self: center;
+}
+
+.lp-vis {
+  min-height: 0;
+  padding-bottom: clamp(20px, 3vw, 40px);
+}
+
+.ln-hero {
+  position: relative;
+  margin-right: -40px;
+}
+
+/* Just tall enough for the three cards, and short enough for a laptop window
+   to show all of them (120px: nav, caption and the space around). */
+.ln-hero canvas {
+  height: min(44vw, 566px, max(440px, 100svh - 120px));
+}
+
+/* Placed by the drawing (LineHero.tsx), which also fades them in. */
+.ln-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  opacity: 0;
+}
+
+.ln-tag p {
+  margin: 0;
+}
+
+.ln-tag .ln-tag-p {
+  font-size: 24px;
+  line-height: 29px;
+  letter-spacing: -0.03em;
+  transition: color 0.3s;
+}
+
+.ln-tag.is-on .ln-tag-p {
+  color: var(--text);
+}
+
+.ln-tag-v {
+  color: var(--text);
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.35s 0.35s,
+    transform 0.45s 0.35s var(--lp-ease);
+}
+
+.ln-tag.is-on .ln-tag-v {
+  opacity: 1;
+  transform: none;
+}
+
+.ln-tag.is-b .ln-tag-v {
+  color: var(--brand);
+}
+
+.ln-hero .ln-cap {
+  padding-right: 52px;
+  text-wrap: balance;
+}
+
+.ln-hero .hr-ctl {
+  right: 40px;
+  bottom: -8px;
+}
+
+/* ---------- 2. The auction by scrolling ---------- */
+
+.ln-zoom {
+  position: relative;
+  z-index: 1;
+  height: 400vh;
+  margin-inline: calc(50% - 50vw);
+  /* A link here lands on the exact start, not below the nav. */
+  scroll-margin-top: -84px;
+  background: var(--bg);
+}
+
+.ln-zoom-in {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.ln-zoom canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.ln-zoom-t {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 0 24px 5vh;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The first line is there from the start; the script fades the others in. */
+.ln-zoom-t ~ .ln-zoom-t {
+  opacity: 0;
+}
+
+.ln-zoom-t .lp-h2 {
+  max-width: 14ch;
+  margin: 0;
+  font-size: clamp(28px, 4.2vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.ln-zoom-t p {
+  max-width: 34ch;
+  margin: 16px 0 0;
+  color: var(--text-2);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.ln-zoom-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.ln-zoom-tag b {
+  display: block;
+  color: var(--text);
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.ln-zoom-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--ln-deep);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- 3. The auction, on the green the zoom ends in ---------- */
+
+.lp .ln-deep {
+  --bg: var(--ln-deep);
+  --surface: #1b4c44;
+  --surface-2: #1f5148;
+  --line-2: #ffffff2e;
+  --text: #ffffff;
+  --text-2: #d8e8e2;
+  --text-3: #a9cbc2;
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+  box-shadow: 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax);
+  color: var(--text);
+}
+
+.ln-deep::before,
+.ln-deep + .lp-sec::before {
+  display: none;
+}
+
+.ln-deep .sh-tick {
+  background: var(--ln-lit);
+}
+
+.ln-race {
+  margin-top: clamp(32px, 4vw, 52px);
+}
+
+.ln-lanes {
+  position: relative;
+  padding-top: 42px; /* room for the deadline flag */
+}
+
+.ln-lanes ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ln-lane {
+  position: relative;
+  height: clamp(54px, 6vw, 72px);
+  border-radius: 8px;
+  background: #ffffff0f;
+}
+
+.ln-lane-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--w) * 100%);
+  border-radius: 8px;
+  background: #ffffff2e;
+  transition:
+    width 1.1s var(--lp-ease) calc(var(--i) * 90ms),
+    background 0.4s;
+}
+
+[data-reveal="wait"] .ln-lane-bar {
+  width: 0;
+}
+
+.ln-lane.is-won .ln-lane-bar {
+  background: var(--ln-lit);
+}
+
+.ln-lane.is-late .ln-lane-bar {
+  background: repeating-linear-gradient(120deg, #ffffff26 0 6px, #ffffff0d 6px 12px);
+}
+
+.ln-lane p {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: padding 0.9s var(--lp-ease);
+}
+
+/* At 1 hour the deadline line stands where the prices start, so they step aside. */
+.ln-lanes[data-early] .ln-lane p {
+  padding-left: calc(12.5% + 16px);
+}
+
+.ln-lane b {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.ln-lane b,
+.ln-lane p span {
+  transition: color 0.4s;
+}
+
+.ln-lane em {
+  margin-left: auto;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--ln-deep);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ln-lane.is-won b,
+.ln-lane.is-won p span {
+  color: #05261d;
+}
+
+.ln-lane.is-won p span {
+  font-weight: 500;
+}
+
+.ln-lane.is-won em {
+  background: #ffffff;
+  color: #05261d;
+}
+
+.ln-due {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  transition: left 1.1s var(--lp-ease);
+}
+
+.ln-due span {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #131313;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.ln-due[data-edge="end"] span {
+  translate: -100% 0;
+}
+
+.ln-due[data-edge="start"] span {
+  translate: -22px 0;
+}
+
+.ln-hours {
+  position: relative;
+  height: 20px;
+  margin-top: 10px;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ln-hours span {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.ln-hours span:first-child {
+  translate: 0;
+}
+
+.ln-hours span:last-child {
+  translate: -100% 0;
+}
+
+.ln-result {
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.ln-result p {
+  margin: 0;
+}
+
+.ln-prize-k {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ln-prize {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-3);
+}
+
+.ln-prize-v {
+  color: var(--text);
+  font-size: clamp(52px, 7vw, 88px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+/* ---------- 4. Work that can wait: a fan of sheets ---------- */
+
+.ln-mid {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.ln-fan {
+  --step: min(262px, 74cqw);
+  position: relative;
+  height: 440px;
+  margin: 40px calc(-1 * var(--lp-pad)) 0;
+  overflow-x: clip;
+  container-type: inline-size;
+}
+
+.ln-sheet {
+  --step: min(262px, 74cqw);
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 276px;
+  height: 348px;
+  margin-left: -138px;
+  padding: 20px 22px 18px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transform: translate(calc(var(--o) * var(--step)), calc(var(--o) * var(--o) * 17px)) rotate(calc(var(--o) * 6.5deg))
+    scale(calc(1 - min(var(--a), 1) * 0.1));
+  transition: transform 0.9s var(--lp-ease);
+}
+
+.ln-sheet[data-wraps] {
+  transition: none;
+}
+
+.ln-sheet[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.ln-sheet:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+
+.ln-sheet svg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.1;
+}
+
+.ln-sheet-o {
+  fill: var(--ln-sheet);
+  stroke: var(--ln-edge-2);
+  transition: stroke 0.4s;
+}
+
+.ln-sheet[aria-pressed="true"] .ln-sheet-o {
+  stroke: var(--ln-edge);
+}
+
+.ln-sheet-r {
+  stroke: var(--ln-row);
+  stroke-width: 1.6;
+}
+
+.ln-sheet-t {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ln-sheet-q {
+  margin-top: auto;
+  font-size: 21px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.ln-sheet-f {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln-row);
+  font-size: 13px;
+}
+
+.ln-ticks {
+  display: flex;
+  justify-content: center;
+}
+
+.ln-ticks button {
+  position: relative;
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ln-ticks button::after {
+  content: "";
+  position: absolute;
+  bottom: 12px;
+  left: 15px;
+  width: 2px;
+  height: 26px;
+  background: var(--line-3);
+  transform: scaleY(0.46);
+  transform-origin: bottom;
+  transition:
+    transform 0.4s var(--lp-ease),
+    background 0.3s;
+}
+
+.ln-ticks [aria-pressed="true"]::after {
+  background: var(--text);
+  transform: none;
+}
+
+.ln-ticks button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -4px;
+}
+
+/* ---------- 6. Rates: a wheel of models ---------- */
+
+.ln-rate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 480px;
+  background: var(--ln-tint);
+  color: var(--ln-tint-ink);
+}
+
+.ln-rate-l {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: space-between;
+  gap: 28px;
+  padding: clamp(20px, 3.4vw, 44px);
+}
+
+.ln-rate .rc-seg {
+  border-color: color-mix(in srgb, var(--ln-tint-ink) 18%, transparent);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+}
+
+.ln-rate .au-opt + .au-opt span {
+  border-color: color-mix(in srgb, var(--ln-tint-ink) 18%, transparent);
+}
+
+.ln-rate .au-opt input:disabled + span {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ln-rate .rc-seg-on {
+  background: var(--ln-fill);
+  color: #ffffff;
+}
+
+.ln-rate-v {
+  display: flex;
+  margin: 0;
+  font-size: clamp(72px, 10.5vw, 132px);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+
+.ln-rate-n {
+  margin: 14px 0 0;
+  color: var(--ln-tint-ink-2);
+  font-size: 15px;
+}
+
+.ln-cols {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  height: 84px;
+}
+
+.ln-cols i {
+  flex: 1;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ln-tint-ink) 15%, transparent);
+  transition:
+    height 0.7s var(--lp-ease),
+    background 0.3s;
+}
+
+.ln-cols i[data-on] {
+  background: var(--ln-tint-on);
+}
+
+.ln-wheel {
+  position: relative;
+  overflow: hidden;
+  min-height: 360px;
+  cursor: pointer;
+}
+
+.ln-wheel:focus-visible {
+  border-radius: 12px;
+  outline: 3px solid var(--ln-tint-on);
+  outline-offset: -8px;
+}
+
+.ln-wheel-i {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 80px;
+  margin-top: -40px;
+  font-size: clamp(25px, 3.1vw, 40px);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+  transform: translate(calc(var(--a) * var(--a) * 9px), calc(var(--o) * 88px)) scale(calc(1 - var(--a) * 0.14));
+  transition:
+    transform 0.8s var(--lp-ease),
+    opacity 0.5s;
+}
+
+.ln-wheel-i[data-wraps] {
+  transition: none;
+}
+
+.ln-wheel-i img {
+  width: 52px;
+  height: 52px;
+  padding: 11px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* ---------- 7. One file in ---------- */
+
+/* A dark room in both themes. What stands in it is in landing-scenes.css (fi-). */
+.ln-file {
+  aspect-ratio: 1 / 0.9;
+  background: #121816;
+}
+
+[data-theme="dark"] .ln-file {
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+
+.ln-file canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+/* ---------- 8. Agents: try a job against the limit ---------- */
+
+.cx-try {
+  margin-top: 16px;
+}
+
+/* ---------- 9. Providers: a globe of pins ---------- */
+
+.ln-globe {
+  position: relative;
+  height: clamp(560px, 50vw, 640px);
+}
+
+.ln-globe canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.ln-globe-h {
+  position: absolute;
+  bottom: 36px;
+  left: 50%;
+  width: min(400px, 80%);
+  text-align: center;
+  translate: -50% 0;
+}
+
+.ln-globe-h .lp-h2 {
+  margin: 0;
+}
+
+.ln-globe ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ln-globe li {
+  position: absolute;
+  top: 12%;
+  left: 0;
+  width: min(236px, 22vw);
+}
+
+/* The lower two are set to the globe's height by ProviderGlobe.tsx. */
+.ln-globe li:nth-child(even) {
+  top: 58%;
+}
+
+.ln-globe li:nth-child(n + 3) {
+  right: 0;
+  left: auto;
+}
+
+.ln-globe h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+.ln-globe li[data-on] h3 {
+  color: var(--brand);
+}
+
+.ln-globe li p {
+  margin: 4px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (min-width: 1181px) {
+  .ln-globe .sh-tick {
+    display: none;
+  }
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (min-width: 861px) {
+  .ln-duo.is-flip .sh-tick {
+    display: none;
+  }
+}
+
+/* Same width as WIDE in ProviderGlobe.tsx. */
+@media (max-width: 1180px) {
+  .ln-globe {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  .ln-globe-h {
+    position: static;
+    order: -1;
+    width: auto;
+    text-align: left;
+    translate: none;
+  }
+
+  .ln-globe canvas {
+    position: relative;
+    inset: auto;
+    height: min(64vw, 420px);
+    margin-top: 28px;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .ln-globe li,
+  .ln-globe li:nth-child(even) {
+    position: static;
+    width: auto;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line-2);
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1140px) {
+  .lp-copy .lp-title {
+    font-size: 41px;
+    line-height: 1.1;
+  }
+}
+
+/* From here the words and the cards stay side by side, only smaller. */
+@media (max-width: 960px) {
+  .ln-hero {
+    margin-right: 0;
+  }
+
+  .ln-hero canvas {
+    height: clamp(262px, 82vw, 560px);
+  }
+
+  .ln-hero .hr-ctl {
+    right: 0;
+  }
+}
+
+@media (min-width: 680px) and (max-width: 960px) {
+  .lp-open {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas: "copy vis";
+    column-gap: 16px;
+  }
+
+  .lp-copy .lp-title {
+    font-size: clamp(33px, 4.6vw, 42px);
+    line-height: 1.12;
+  }
+
+  .ln-hero canvas {
+    height: clamp(290px, 42vw, 410px);
+  }
+
+  .ln-tag {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ln-tag .ln-tag-p {
+    font-size: 20px;
+    line-height: 24px;
+  }
+}
+
+@media (max-width: 860px) {
+  .ln-duo,
+  .ln-duo.is-flip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ln-duo.is-flip > .lp-head {
+    order: -1;
+  }
+
+  .rc-head {
+    flex-wrap: wrap;
+  }
+
+  .ln-rate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ln-wheel {
+    min-height: 300px;
+    margin-left: 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ln-tag {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ln-tag .ln-tag-p {
+    font-size: 19px;
+    line-height: 23px;
+  }
+
+  .ln-zoom-t {
+    padding-inline: 56px;
+  }
+
+  .ln-zoom-t p {
+    font-size: 15px;
+  }
+
+  .ln-zoom-tag b {
+    font-size: 18px;
+    line-height: 21px;
+  }
+
+  .ln-lane p {
+    gap: 9px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+
+  .ln-lane b {
+    font-size: 18px;
+  }
+
+  .ln-fan {
+    height: 400px;
+  }
+
+  .ln-wheel-i img {
+    width: 44px;
+    height: 44px;
+    padding: 9px;
+  }
+}
+
+/* ---------- Still versions ---------- */
+
+/* Reduced motion: the picture, then its three lines, and no travel anywhere. */
+@media (prefers-reduced-motion: reduce) {
+  .ln-zoom {
+    height: auto;
+  }
+
+  .ln-zoom-in {
+    position: relative;
+    height: auto;
+    padding-bottom: 64px;
+  }
+
+  .ln-zoom canvas {
+    position: relative;
+    height: 90vh;
+  }
+
+  .ln-zoom .ln-zoom-t {
+    position: static;
+    padding: 12px 24px;
+    opacity: 1;
+  }
+
+  .ln-zoom-t .lp-h2 {
+    max-width: none;
+    font-size: 28px;
+  }
+
+  .ln-tag-v,
+  .ln-lane-bar,
+  .ln-lane p,
+  .ln-due,
+  .ln-sheet,
+  .ln-sheet-a,
+  .ln-ticks button::after,
+  .ln-wheel-i,
+  .ln-cols i {
+    transition: none !important;
+  }
+}
+
+/* No JavaScript: the words without the drawings. */
+@media (scripting: none) {
+  .ln-hero canvas,
+  .ln-zoom canvas,
+  .ln-zoom-tag,
+  .ln-globe canvas,
+  .ln-esc canvas {
+    display: none;
+  }
+
+  .ln-tag {
+    position: static;
+    margin-bottom: 20px;
+    opacity: 1;
+  }
+
+  .ln-tag-v {
+    opacity: 1;
+  }
+
+  .ln-zoom {
+    height: auto;
+  }
+
+  .ln-zoom-in {
+    position: static;
+    height: auto;
+    padding: 64px 0;
+  }
+
+  .ln-zoom .ln-zoom-t {
+    position: static;
+    padding: 12px 24px;
+    opacity: 1;
+  }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Reveal } from "./Reveal";
 import { StartLink } from "./OpenApp";
@@ -101,9 +100,6 @@ export function StartCta() {
           Try it with our example file.
         </h2>
         <div className="go-act">
-          <Link href="/app" className="lp-btn lp-btn-lg">
-            Browse the market
-          </Link>
           <StartLink href="/app/new?example=1" className="lp-btn lp-btn-primary lp-btn-lg">
             Start this batch
           </StartLink>

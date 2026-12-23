@@ -4943,53 +4943,6 @@ html:has(.lp) body {
   margin-top: 32px;
 }
 
-.lp-chip {
-  display: inline-flex;
-  align-items: stretch;
-  overflow: hidden;
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 20px;
-  text-decoration: none;
-  transition: border-color 0.2s var(--lp-ease);
-}
-
-.lp-chip:hover {
-  border-color: var(--line-3);
-}
-
-.lp-chip > span {
-  padding: 4px 10px;
-}
-
-.lp-chip-v {
-  background: var(--pink-soft);
-  color: var(--pink-ink);
-  font-size: 13px;
-}
-
-.lp-aside {
-  display: inline-flex;
-  gap: 6px;
-  margin-top: 28px;
-  color: var(--text);
-  font-size: 16px;
-  line-height: 24px;
-  text-decoration: none;
-}
-
-.lp-aside span {
-  color: var(--text-3);
-  transition: transform 0.2s var(--lp-ease);
-}
-
-.lp-aside:hover span {
-  transform: translateX(2px);
-}
-
 .lp-vis {
   grid-area: vis;
   position: relative;
@@ -6725,20 +6678,6 @@ html:has(.lp) body {
    v18 agents: heading row, then one wide console. Left pane: the same job
    sent by an agent or a script (tabs). Right pane: the policy it ran under.
    ========================================================================== */
-.st-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-  align-items: end;
-  gap: 24px 48px;
-}
-
-.st-side {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 16px;
-  line-height: 24px;
-}
-
 .cx {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -6813,13 +6752,6 @@ html:has(.lp) body {
   border-radius: 2px;
 }
 
-.cx-tag {
-  color: var(--text-3);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-}
-
 .cx-log {
   display: flex;
   flex: 1;
@@ -6853,7 +6785,7 @@ html:has(.lp) body {
 
 .cx-steps li {
   display: grid;
-  grid-template-columns: 11.5rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 12px;
   padding: 12px 0;
@@ -6869,13 +6801,6 @@ html:has(.lp) body {
 .cx-call {
   color: var(--pink);
   font-size: 13px;
-  white-space: nowrap;
-}
-
-.cx-arg {
-  overflow: hidden;
-  color: var(--text-2);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -6915,33 +6840,10 @@ html:has(.lp) body {
   background: color-mix(in srgb, var(--surface) 70%, var(--bg));
 }
 
-.cx-pol-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-}
-
 .cx-pol-title {
-  margin: 0;
+  margin: 0 0 12px;
   font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
-}
-
-.cx-pol-sub {
-  margin: 2px 0 0;
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.cx-on {
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--green-soft);
-  color: var(--green);
-  font-size: 12px;
   font-weight: 500;
 }
 
@@ -6978,34 +6880,6 @@ html:has(.lp) body {
   font-weight: 500;
 }
 
-.cx-meter-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  color: var(--text-2);
-  font-size: 12.5px;
-  line-height: 16px;
-}
-
-.cx-meter {
-  height: 6px;
-  margin-top: 8px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: var(--line-2);
-}
-
-.cx-meter-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--pink);
-  transform: scaleX(0.4);
-  transform-origin: left;
-  transition: transform 0.9s var(--lp-ease) 0.5s;
-}
-
 .cx-never {
   margin: 16px 0 0;
   color: var(--text-3);
@@ -7020,26 +6894,9 @@ html:has(.lp) body {
   transform: translateY(6px);
 }
 
-[data-reveal="wait"] .cx-meter-fill {
-  transform: scaleX(0);
-}
-
-.cx-steps.is-swap li {
-  animation: cx-in 0.35s var(--lp-ease) both;
-  animation-delay: calc(var(--i) * 50ms);
-}
-
-@keyframes cx-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cx-steps li,
   .cx-rows > div,
-  .cx-meter-fill,
   .cx-tab::after {
     transition: none;
     animation: none !important;
@@ -7050,17 +6907,9 @@ html:has(.lp) body {
     opacity: 1;
     transform: none;
   }
-
-  [data-reveal="wait"] .cx-meter-fill {
-    transform: scaleX(0.4);
-  }
 }
 
 @media (max-width: 960px) {
-  .st-head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .cx {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -7086,23 +6935,11 @@ html:has(.lp) body {
     font-size: 13px;
   }
 
-  .cx-tag {
-    display: none;
-  }
-
   .cx-ask {
     flex-direction: column;
     gap: 2px;
   }
 
-  .cx-steps li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 2px;
-  }
-
-  .cx-call {
-    grid-column: 1 / -1;
-  }
 }
 
 /* The heading tick always sits on the left rail, as it does in the full-width
@@ -7587,10 +7424,6 @@ html:has(.lp) body {
 /* ---------- Hero entrance: one wave, title leads ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  .lp-open .lp-chip {
-    animation: lp-in-fade 0.5s var(--lp-ease) both;
-  }
-
   /* v24: the title rises word by word out of its line (Words.tsx, masks in
      "v24 Text"), 45 ms apart; the rest follows in 80 ms steps, as on the
      Bijak Memilih reference. */
@@ -7609,22 +7442,15 @@ html:has(.lp) body {
     animation: lp-in-rise 0.9s var(--lp-ease) 460ms both;
   }
 
-  .lp-open .lp-aside {
-    --rise: 12px;
-    animation: lp-in-rise 0.9s var(--lp-ease) 540ms both;
-  }
-
   .lp-open .lp-vis {
     animation: lp-in-vis 1s var(--lp-ease) 120ms both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp-open .lp-chip,
   .lp-open .lp-title,
   .lp-open .lp-context,
   .lp-open .lp-action,
-  .lp-open .lp-aside,
   .lp-open .lp-vis {
     animation: lp-in-fade 0.4s ease both;
   }
@@ -7708,23 +7534,6 @@ html:has(.lp) body {
     animation: odo-seq 1.5s both;
     animation-delay: calc(450ms + var(--k) * 30ms);
   }
-
-  .lp-chip-v {
-    position: relative;
-    isolation: isolate;
-  }
-
-  /* One mint flash when the winning price lands. */
-  .lp-chip-v::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--pink);
-    opacity: 0;
-    pointer-events: none;
-    animation: lp-chip-ping 0.9s var(--lp-ease) 1.85s both;
-  }
 }
 
 @keyframes odo-seq {
@@ -7741,18 +7550,6 @@ html:has(.lp) body {
   85%,
   100% {
     transform: translateY(calc(var(--d) * -10%));
-  }
-}
-
-@keyframes lp-chip-ping {
-  0% {
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.22;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
@@ -7925,11 +7722,6 @@ html:has(.lp) body {
   filter: blur(3px);
 }
 
-/* The hold lands with step two ("hold 2.000 USDG"). */
-.cx-meter-fill {
-  transition-delay: 0.87s;
-}
-
 .cx-done {
   transition:
     opacity 0.4s var(--lp-ease) 1.75s,
@@ -7951,18 +7743,6 @@ html:has(.lp) body {
   stroke-dashoffset: 1;
 }
 
-.cx-steps.is-swap .cx-out {
-  animation: cx-out 0.3s var(--lp-ease) both;
-  animation-delay: calc(var(--i) * 110ms + 0.15s);
-}
-
-@keyframes cx-out {
-  from {
-    opacity: 0;
-    filter: blur(3px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-reveal="wait"] .cx-out {
     filter: none;
@@ -7970,10 +7750,6 @@ html:has(.lp) body {
 
   .lp [data-reveal="wait"] .cx-done path {
     stroke-dashoffset: 0;
-  }
-
-  .cx-steps.is-swap .cx-out {
-    animation: none;
   }
 }
 

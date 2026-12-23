@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Work that can wait (WorkHours.tsx, 2026-12-23). The layout follows the
+   "1,500+ builders" section on deepnode.ai: a heading that stays put, and
+   things that stack on each other as you scroll. Here they are the batch
+   sheets, and the very large thin figure is the hour of the front sheet.
+   Everything here is prefixed wk-; the answer's keyframes (ln-answer,
+   ln-busy, ln-rise, ln-spin) live in landing-scenes.css.
+   ========================================================================== */
+
+.wk {
+  --wk-top: 116px;
+  --wk-w: 316px;
+  --wk-h: 398px;
+  --wk-down: 10px;
+  --wk-gap: -12px;
+  --wk-paper: #ffffff;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5.5vw, 80px);
+  align-items: start;
+}
+
+[data-theme="dark"] .wk {
+  --wk-paper: #202423;
+}
+
+/* As tall as the finished pile, so both leave the window together and the
+   hour stands on the same line as the front sheet. */
+.wk-head {
+  position: sticky;
+  top: var(--wk-top);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: calc(var(--wk-h) + var(--n) * var(--wk-down));
+}
+
+.wk-due {
+  display: none;
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.wk-hour {
+  display: flex;
+  height: 0.8em;
+  margin: 10px 0 0 -0.05em;
+  color: var(--text);
+  font-size: clamp(76px, 9vw, 132px);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.wk-hour > * {
+  margin-top: -0.12em;
+  height: 1em;
+}
+
+.wk-roll {
+  overflow: clip;
+}
+
+.wk-roll > span {
+  display: block;
+  transform: translateY(calc(var(--at) * -100%));
+  transition: transform 0.7s var(--lp-ease);
+}
+
+/* ---------- The pile ---------- */
+
+.wk-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each sheet lands a little lower and to the left of the one before, so the
+   folded corners stay in sight. The --wk-down parts of the two margins cancel
+   out between sheets; they keep the pile in shape when the list runs out. */
+.wk-sheet {
+  --step: min(56px, (100% - var(--wk-w)) / var(--n));
+  position: sticky;
+  top: calc(var(--wk-top) + var(--i) * var(--wk-down));
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--wk-w);
+  aspect-ratio: 276 / 348;
+  margin: calc((var(--i) - 1 - var(--n)) * var(--wk-down) + var(--wk-gap)) 0 calc((var(--n) - var(--i)) * var(--wk-down))
+    calc(100% - var(--wk-w) - var(--i) * var(--step));
+  padding: 22px 25px 21px;
+  color: var(--text-2);
+}
+
+.wk-sheet:first-child {
+  margin-top: 0;
+}
+
+.wk-sheet > * {
+  margin: 0;
+}
+
+.wk-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.wk-edge {
+  fill: var(--wk-paper);
+  stroke: var(--ln-edge-2);
+  transition: stroke 0.4s;
+}
+
+.wk-line {
+  stroke: var(--ln-row);
+  stroke-width: 1.5;
+}
+
+.wk-t {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* The space on the right is what still shows once the next sheet lies on
+   top: no half words there. */
+.wk-ask {
+  margin-top: auto;
+  padding-right: 32px;
+  font-size: 23px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.wk-t,
+.wk-ask {
+  transition: color 0.4s;
+}
+
+.wk-sheet[data-front] :is(.wk-t, .wk-ask) {
+  color: var(--text);
+}
+
+.wk-sheet[data-front] .wk-edge {
+  stroke: var(--ln-edge);
+}
+
+.wk-out {
+  position: relative;
+  margin-top: 16px;
+  padding: 11px 12px;
+  background: linear-gradient(90deg, #0cdda0, #c4f5e4);
+  color: #101715;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+  white-space: nowrap;
+  animation: ln-answer 1.9s var(--lp-ease-io) 0.2s backwards;
+}
+
+.wk-out > span {
+  display: block;
+  animation: ln-rise 0.5s var(--lp-ease) 1.65s backwards;
+}
+
+.wk-out .ln-spin {
+  position: absolute;
+  top: 15px;
+  left: 14px;
+  opacity: 0;
+  animation:
+    ln-spin 0.8s steps(8) 3,
+    ln-busy 1.5s linear 0.2s;
+}
+
+.wk-sheet[data-wait] .wk-out {
+  clip-path: inset(0 100% 0 0);
+  animation: none;
+}
+
+.wk-sheet[data-wait] .wk-out > * {
+  animation: none;
+}
+
+.wk-by {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln-row);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The hour moves out of the sheets and under the heading. */
+@media (min-width: 861px) {
+  .wk[data-live] .wk-due {
+    display: block;
+  }
+
+  .wk[data-live] .wk-by {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 860px) {
+  .wk {
+    --wk-top: 76px;
+    --wk-w: min(316px, 100% - 28px);
+    --wk-down: 7px;
+    --wk-gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .wk-head {
+    position: static;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .wk-ask {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .wk-sheet {
+    padding: 18px 20px 16px;
+  }
+
+  .wk-ask {
+    font-size: 20px;
+  }
+
+  .wk-out {
+    font-size: 13px;
+  }
+}
+
+/* The longest answer needs two lines here, so two of the drawn rows go. */
+@media (max-width: 350px) {
+  .wk-out {
+    line-height: 18px;
+    white-space: normal;
+  }
+
+  .wk-line:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* The pause button in the hero jumps the answers to their end. */
+[data-held] .wk-out,
+[data-held] .wk-out > * {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-out,
+  .wk-out > *,
+  .wk-roll > span,
+  .wk-edge,
+  .wk-t,
+  .wk-ask {
+    animation: none;
+    transition: none;
+  }
+}

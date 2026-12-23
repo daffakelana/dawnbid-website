@@ -1,62 +1,50 @@
 import "./landing.css";
-import { OpenApp, StartLink } from "@/components/lp/OpenApp";
-import { Fragment, type CSSProperties } from "react";
+import "./landing-line.css";
+import "./landing-scenes.css";
+import "./landing-work.css";
+import "./landing-escrow.css";
+import "./landing-thread.css";
+import { StartLink } from "@/components/lp/OpenApp";
 import Link from "next/link";
 import { Lockup } from "@/components/Logo";
 import { SOCIALS } from "@/components/Socials";
-import { Reveal } from "@/components/lp/Reveal";
-import { AuctionRace } from "@/components/lp/AuctionRace";
+import { BidRace } from "@/components/lp/BidRace";
+import { BidZoom } from "@/components/lp/BidZoom";
+import { EscrowStacks } from "@/components/lp/EscrowStacks";
+import { FileSheets } from "@/components/lp/FileSheets";
+import { LineHero } from "@/components/lp/LineHero";
 import { LpNav } from "@/components/lp/LpNav";
 import { SectionHead } from "@/components/lp/SectionHead";
 import { AgentConsole } from "@/components/lp/AgentConsole";
 import { StartCta } from "@/components/lp/StartCta";
-import { FloatGroup, FloatStill } from "@/components/lp/Float3D";
-import { HeroRender } from "@/components/lp/HeroRender";
-import { Odometer } from "@/components/lp/Odometer";
-import { RateChart } from "@/components/lp/RateChart";
+import { Thread } from "@/components/lp/Thread";
+import { ProviderGlobe } from "@/components/lp/ProviderGlobe";
+import { RateHours } from "@/components/lp/RateHours";
 import { Words } from "@/components/lp/Words";
+import { WorkHours } from "@/components/lp/WorkHours";
 import { Intro } from "@/components/lp/Intro";
-
-// The worked example from whitepaper §8, exact. The coin stacks round to whole coins.
-const COINS = [
-  { k: "You fund", v: "2.000", n: 20, tone: "" as const },
-  { k: "Job cost", v: "1.155", n: 12, tone: "paid" as const },
-  { k: "Back to you", v: "0.845", n: 8, tone: "back" as const },
-];
-
-// Supplier onboarding, whitepaper section 4, cut to what a provider does.
-const PROVIDER_STEPS = [
-  { t: "Connect a runner", d: "It makes outbound connections only, and you prove control of a payout wallet." },
-  { t: "Pass the benchmark", d: "Format, context and speed tests decide whether the deployment is approved." },
-  { t: "Post a USDG bond", d: "Collateral backs every award. It is locked per job and freed when the job settles." },
-  { t: "Bid, or post your rates", d: "Bid on one batch, or publish rates and hours and let matching batches come to you." },
-];
 
 // Answers come from the whitepaper v1.0, cut down to the part a buyer needs.
 const FAQ = [
   {
     q: "Can the provider see my prompts?",
-    a: "The winning provider can read the rows it runs. Other bidders cannot. That is why the pilot takes public or non-sensitive text only.",
+    a: "Only the provider that runs your rows can. The pilot takes public or non-sensitive text only.",
   },
   {
     q: "What if my batch is late?",
-    a: "If the provider has not reported usage one hour after your deadline, escrow refunds you. You can also let a replacement provider take over, at rates no higher than the winner's.",
+    a: "If no usage is reported one hour after your deadline, escrow refunds you. You can also allow a replacement provider, at the same rate or lower.",
   },
   {
     q: "What if nobody bids?",
-    a: "Bidding closes two minutes after you fund. If no bid fits your budget and deadline, you get the full budget back within five minutes.",
+    a: "You get the full budget back within five minutes.",
   },
   {
     q: "Is there a Dawnbid token?",
-    a: "No. Everything is priced and settled in USDG on Robinhood Chain. Network gas is paid in ETH.",
+    a: "No. You pay in USDG on Robinhood Chain, and gas in ETH.",
   },
   {
     q: "How do I dispute a result?",
-    a: "You have 24 hours after the usage report. Two of three reviewers decide, and nobody involved in the job can review it.",
-  },
-  {
-    q: "Are the prices on this page real?",
-    a: "No. This is a prototype. Prices and jobs are example data, and the fee, bond and pilot limits are starting values for testing.",
+    a: "Challenge it within 24 hours of the usage report. Two of three reviewers decide, none of them involved in the job.",
   },
 ];
 
@@ -72,16 +60,9 @@ export default function Home() {
       <Intro />
 
       <main id="main" className="lp">
-        {/* 1. Opening: the job, taken apart */}
+        {/* 1. Opening: three bids, one of them wins */}
         <section className="lp-open" aria-labelledby="open-title">
           <div className="lp-copy">
-            <a href="#auction" className="lp-chip">
-              <span>Example auction</span>
-              {/* The budget, then bid A, then bid B: the price falls as bids come in. */}
-              <span className="lp-chip-v mono">
-                <Odometer value="1.575" from={["2.000", "1.890"]} /> USDG ›
-              </span>
-            </a>
             {/* Words rise from under the line one after another (Words.tsx); the
                 heading keeps the whole sentence as its name. */}
             <h1 id="open-title" className="lp-title" aria-label="Set your price. Set your deadline. Let compute compete.">
@@ -97,94 +78,38 @@ export default function Home() {
                 </span>
               </span>
             </h1>
-            <p className="lp-context">
-              GPU providers bid to run your AI batch. The cheapest one that finishes on time wins.
-            </p>
+            <p className="lp-context">GPU providers bid to run your AI batch. The cheapest one on time wins.</p>
             <div className="lp-action">
               <StartLink href="/app/new" className="lp-btn lp-btn-primary lp-btn-lg">
                 Start a batch
               </StartLink>
-              <a href="#auction" className="lp-btn lp-btn-lg">
-                See how bidding works
+              <a href="#zoom" className="lp-btn lp-btn-lg">
+                How it works
               </a>
             </div>
-            <a href="#stack" className="lp-aside">
-              Or let your agent post it over MCP <span aria-hidden="true">›</span>
-            </a>
           </div>
           <div className="lp-vis">
-            <HeroRender />
+            <LineHero />
           </div>
         </section>
 
-        {/* 2. Try it: the auction, full width */}
-        <section id="auction" className="lp-sec lp-sec-wide" aria-labelledby="auction-title">
-          <AuctionRace
-            head={
-              <SectionHead
-                id="auction-title"
-                title="Three bids, one winner."
-                dim="The cheapest one that finishes in time."
-              />
-            }
-          />
+        {/* 2. The same auction, told by scrolling; it ends in the green of the next section */}
+        <BidZoom />
+
+        {/* 3. Try it: change the deadline, the winner changes */}
+        <section id="auction" data-theme="dark" className="lp-sec lp-sec-wide ln-deep" aria-labelledby="auction-title">
+          <BidRace head={<SectionHead id="auction-title" title="Change the deadline." dim="The winner changes too." />} />
         </section>
 
-        {/* 3. Where the money goes: the stacks add up by sight */}
-        <section id="money" className="lp-sec" aria-labelledby="money-title">
-          <SectionHead
-            id="money-title"
-            title="Your money waits in escrow."
-            dim="You pay for what ran. The rest comes back."
-            wide
-            className="sh-stack"
-          />
-          <Reveal className="cm" threshold={0.25}>
-            <FloatGroup className="cm-row" ctl="top">
-              {COINS.map((c, i) => (
-                <Fragment key={c.k}>
-                  {i > 0 && (
-                    <span className="cm-op" aria-hidden="true" style={{ "--i": i - 0.5 } as CSSProperties}>
-                      {i === 1 ? "=" : "+"}
-                    </span>
-                  )}
-                  <figure className={`cm-col is-${c.tone || "fund"}`} style={{ "--i": i } as CSSProperties}>
-                    <FloatStill name={`coins-${c.tone || "fund"}`} alt={`A stack of ${c.n} coins`} className="r3-coin" />
-                    <figcaption>
-                      <span className="cm-v num">
-                        <Odometer value={c.v} roll /> <span className="cm-unit">USDG</span>
-                      </span>
-                      <span className="cm-k">{c.k}</span>
-                    </figcaption>
-                  </figure>
-                </Fragment>
-              ))}
-            </FloatGroup>
-            <div className="cm-base">
-              <p className="cm-safe">No bid, or a missed deadline: all 2.000 USDG comes back.</p>
-              <p className="cm-foot">Example job. 1 coin ≈ 0.10 USDG</p>
-            </div>
-          </Reveal>
+        {/* 4. What to send */}
+        <section id="work" className="lp-sec" aria-labelledby="work-title">
+          <WorkHours head={<SectionHead id="work-title" title="Send the work" dim="that can wait until morning." />} />
         </section>
 
-        {/* 4. Rates: pick a deadline, every model redraws */}
-        <section id="rates" className="lp-sec" aria-labelledby="rates-title">
-          <SectionHead
-            id="rates-title"
-            title="More time, lower rates."
-            dim="Providers fill idle hours with long-deadline batches, so they bid lower."
-            wide
-            className="sh-stack"
-          />
-          <RateChart />
-        </section>
-
-        {/* 5. What you send: picture first, words second */}
+        {/* 5. The file: picture first, words second */}
         <section id="how" className="lp-sec" aria-labelledby="how-title">
-          <div className="lp-split lp-split-flip">
-            <FloatGroup className="r3-file">
-              <FloatStill name="batch-file" alt="Five stacked sheets of a batch file. The top sheet shows six request lines." />
-            </FloatGroup>
+          <div className="ln-duo is-flip">
+            <FileSheets />
             <SectionHead
               id="how-title"
               title="One file in."
@@ -200,51 +125,43 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 6. Scripts and agents: heading row, then the console */}
+        {/* 6. Where the money goes: the stacks add up by sight */}
+        <section id="money" className="lp-sec" aria-labelledby="money-title">
+          <div className="ln-duo">
+            <SectionHead
+              id="money-title"
+              title="Pay only for what runs."
+              dim="Escrow sends back the rest."
+              text="You pay the winning rate for the tokens your job uses, plus a 5% fee."
+            />
+            <EscrowStacks />
+          </div>
+        </section>
+
+        {/* 7. Rates: what fills the wait, and how the rate falls with every hour */}
+        <section id="rates" className="lp-sec" aria-labelledby="rates-title">
+          <RateHours head={<SectionHead id="rates-title" title="More time, lower rates." />} />
+        </section>
+
+        {/* 8. Scripts and agents: heading row, then the console */}
         <section id="stack" className="lp-sec" aria-labelledby="stack-title">
           <div className="st-in">
-            <div className="st-head">
-              <SectionHead id="stack-title" title="Let your agent run it." dim="Inside limits you set." className="sh-stack" />
-              <p className="st-side">Agents use MCP. Scripts use the HTTP API. Both stop at the limits in your policy.</p>
-            </div>
+            <SectionHead id="stack-title" title="Let your agent run it." dim="Inside limits you set." />
             <AgentConsole />
           </div>
         </section>
 
-        {/* 7. The other side: the rack, then the steps */}
+        {/* 9. The other side: providers around the globe, and how to join */}
         <section id="providers" className="lp-sec" aria-labelledby="providers-title">
-          <div className="lp-split lp-split-flip">
-            <FloatGroup className="r3-prov">
-              <FloatStill
-                name="provider-rack"
-                alt="A server rack of seven units with the top unit lit green, next to a stack of six green USDG coins."
-              />
-            </FloatGroup>
-            <div className="pv">
-              <SectionHead id="providers-title" title="Got idle GPUs?" dim="Bid on batches, get paid in USDG." />
-              <Reveal className="pv-list" threshold={0.3}>
-                <ol className="pv-steps">
-                  {PROVIDER_STEPS.map((s, i) => (
-                    <li key={s.t} style={{ "--i": i } as CSSProperties}>
-                      <span className="pv-n num" aria-hidden="true">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <h3 className="pv-t">{s.t}</h3>
-                        <p className="pv-d">{s.d}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </Reveal>
-            </div>
-          </div>
+          <ProviderGlobe
+            head={<SectionHead id="providers-title" title="Got idle GPUs?" dim="Bid on batches, get paid in USDG." />}
+          />
         </section>
 
-        {/* 8. Questions */}
+        {/* 10. Questions */}
         <section id="faq" className="lp-sec" aria-labelledby="faq-title">
           <div className="lp-faq">
-            <SectionHead id="faq-title" title="Questions" dim="before you fund a batch." />
+            <SectionHead id="faq-title" title="Questions" />
             <div className="lp-faq-list">
               {FAQ.map((f) => (
                 <details key={f.q} className="lp-faq-item">
@@ -259,25 +176,20 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 9. Continue */}
+        {/* 11. Continue */}
         <section id="start" className="lp-sec go-strip" aria-labelledby="start-title">
           <StartCta />
         </section>
       </main>
+      {/* One object that turns into the next section's picture as you scroll */}
+      <Thread />
 
       <footer className="lp-foot">
         <div className="lp-foot-brand">
           <Lockup size={22} />
-          <p>Prototype built from the whitepaper v1.0. Prices and jobs on this page are example data.</p>
+          <p>Prototype. Prices and jobs are example data.</p>
         </div>
         <nav aria-label="Footer" className="lp-foot-links">
-          <a href="#auction">The auction</a>
-          <a href="#money">Pricing</a>
-          <a href="#how">Send a batch</a>
-          <a href="#providers">Providers</a>
-          <a href="#stack">Agents and API</a>
-          <a href="#faq">FAQ</a>
-          <OpenApp className="lp-linkbtn" />
           <Link href="/design-system">Design system</Link>
           {/* TODO: replace with Dawnbid's own accounts once they exist. These point to the official sites for now. */}
           {SOCIALS.map(({ label, href }) => (

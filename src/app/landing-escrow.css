@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Escrow (EscrowStacks.tsx, 2026-12-23): the dark panel and lit edges of the
+   file section (.fi in landing-scenes.css), with coins behind two plates of
+   glass. The panel stays dark in both themes. Everything is prefixed es-.
+   ========================================================================== */
+
+.es {
+  aspect-ratio: 1 / 0.9;
+  background: #121816;
+  color: #f2f7f5;
+}
+
+[data-theme="dark"] .es {
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+
+.es canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.es p {
+  margin: 0;
+}
+
+.es-plates {
+  position: absolute;
+  inset: auto 14% 19%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+/* The foot of each stack shows through, out of focus. */
+.es-plate {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 17px 20px 18px;
+  border-radius: 4px;
+  background: linear-gradient(170deg, #3a4642b8, #1c2321e0 62%);
+  box-shadow: 0 26px 44px -20px #000000d9;
+  backdrop-filter: blur(9px);
+  color: #c3ceca;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Clear of the round mark. */
+.es-plate.is-back {
+  padding-left: 32px;
+}
+
+.es-plate b {
+  color: #f2f7f5;
+  font-size: clamp(30px, 2.9vw, 40px);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.es-plate.is-back b {
+  color: #4fe6bb;
+}
+
+/* A hairline that catches light in two corners only. */
+.es-plate::before,
+.es-plate::after,
+.es-op::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(58% 130% at 0 0, #ffffffb3, #ffffff00),
+    radial-gradient(64% 130% at 100% 100%, #ffffff94, #ffffff00),
+    #ffffff12;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* Green on the edge of the plate where something happens. */
+.es-plate::after {
+  background: linear-gradient(80deg, #7df3cf, #0cdda0 34%, #0cdda000 76%);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.es-plate.is-back::after {
+  background: linear-gradient(280deg, #7df3cf, #0cdda0 34%, #0cdda000 76%);
+}
+
+.es[data-is="work"] .es-plate:first-child::after,
+.es:is([data-is="back"], [data-is="done"]) .es-plate.is-back::after {
+  opacity: 1;
+}
+
+/* The round mark on the joint. */
+.es-op {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #121816;
+  translate: -50% -50%;
+  transition:
+    opacity 0.2s,
+    scale 0.45s var(--lp-ease);
+}
+
+.es-op::before {
+  background: linear-gradient(160deg, #ffffffb3, #ffffff3d);
+}
+
+.es[data-is="wait"] .es-op {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.es-op svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    opacity 0.2s,
+    scale 0.4s var(--lp-ease);
+}
+
+.es-op :is(.ln-spin, .es-check) {
+  color: #4fe6bb;
+}
+
+.es:not([data-is="back"]) .es-arrow,
+.es:not([data-is="work"]) .es-op .ln-spin,
+.es:not([data-is="done"]) .es-check {
+  opacity: 0;
+  scale: 0.5;
+}
+
+/* What just happened, one line at a time. */
+.es-news {
+  position: absolute;
+  inset: auto 12px 7.5%;
+  color: #dfe8e5;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  animation: ln-rise 0.5s var(--lp-ease);
+}
+
+.es-news b {
+  margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: #0cdda024;
+  color: #4fe6bb;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .es {
+    aspect-ratio: 1 / 1.08;
+  }
+
+  .es-plates {
+    inset: auto 7% 19%;
+    gap: 6px;
+  }
+
+  .es-plate {
+    padding: 13px 15px 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .es-plate.is-back {
+    padding-left: 24px;
+  }
+
+  .es-op {
+    width: 34px;
+    height: 34px;
+  }
+
+  .es-op svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 350px) {
+  .es-plate {
+    padding-right: 6px;
+    white-space: nowrap;
+  }
+
+  .es-plate b {
+    font-size: 26px;
+  }
+}
+
+/* The pause button in the hero stops these too. */
+[data-held] .es * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es *,
+  .es *::before,
+  .es *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

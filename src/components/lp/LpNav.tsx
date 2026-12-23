@@ -11,22 +11,23 @@ type NavLink = { href: string; label: string };
 
 // On the home page every link points at a section of that page.
 const LINKS: NavLink[] = [
-  { href: "#auction", label: "How it works" },
+  { href: "#zoom", label: "How it works" },
   { href: "#money", label: "Pricing" },
-  { href: "#how", label: "Send a batch" },
   { href: "#stack", label: "Agents & API" },
   { href: "#providers", label: "Providers" },
   { href: "#faq", label: "FAQ" },
 ];
 
 // Every section in page order and the link it belongs to. Sections the nav
-// does not name still end the run before them: Rates reads as Pricing, and
+// does not name still end the run before them: Rates reads as Pricing, while
 // the closing strip after the FAQ belongs to no link.
 const SECTIONS: [id: string, href: string | null][] = [
-  ["auction", "#auction"],
+  ["zoom", "#zoom"],
+  ["auction", "#zoom"],
+  ["work", "#zoom"],
+  ["how", "#zoom"],
   ["money", "#money"],
   ["rates", "#money"],
-  ["how", "#how"],
   ["stack", "#stack"],
   ["providers", "#providers"],
   ["faq", "#faq"],
@@ -34,7 +35,7 @@ const SECTIONS: [id: string, href: string | null][] = [
 ];
 
 /** The link of the section being read: the last one whose top has passed a
- *  line 40% down the window. Null in the opening and the closing strip. */
+ *  line 40% down the window. Null where the nav has no link for it. */
 function useActiveSection(on: boolean) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {

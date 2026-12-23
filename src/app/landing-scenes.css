@@ -1,0 +1,704 @@
+/* The small scenes that play inside the landing sections: the escrow story, the
+   batch file, the batch answers and the agent console. Shapes and colours come
+   from landing-line.css. */
+
+/* ---------- 5. Escrow: the job's money, step by step ---------- */
+
+.ln-esc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 216px);
+  gap: 0 clamp(16px, 2vw, 28px);
+  padding: clamp(18px, 2.4vw, 28px);
+  background: var(--ln-silver);
+}
+
+.ln-esc p {
+  margin: 0;
+}
+
+.ln-steps,
+.ln-status ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ln-steps {
+  grid-column: 1 / -1;
+  display: flex;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.ln-steps li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text-2);
+  transition: color 0.3s;
+}
+
+.ln-steps li[data-is] {
+  color: var(--text);
+}
+
+/* The line to the next step draws itself when this one is done. */
+.ln-steps li:not(:last-child) {
+  flex: 1;
+}
+
+.ln-steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-right: 12px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.ln-steps li[data-is="done"]::after {
+  transform: none;
+  transition: transform 0.7s var(--lp-ease) 0.15s;
+}
+
+.ln-steps i,
+.ln-status i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--line-3);
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+
+.ln-steps li[data-is] i,
+.ln-status li[data-on] i {
+  border-color: var(--brand);
+}
+
+.ln-steps li[data-is="done"] i,
+.ln-status li[data-on] i {
+  background: var(--brand);
+}
+
+.ln-steps li[data-is="done"] i {
+  animation: ln-pop 0.45s var(--lp-ease);
+}
+
+@keyframes ln-pop {
+  40% {
+    scale: 1.7;
+  }
+}
+
+.ln-esc-main {
+  align-self: end;
+  padding-top: 12px;
+}
+
+.ln-esc canvas {
+  height: clamp(250px, 26vw, 320px);
+}
+
+.ln-esc-sum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  padding-inline: 2%;
+  text-align: center;
+}
+
+.ln-esc-v {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.ln-esc-k {
+  color: var(--text-2);
+  font-size: 14px;
+  animation: ln-rise 0.5s var(--lp-ease);
+}
+
+.ln-esc .is-back .ln-esc-v {
+  color: var(--brand);
+}
+
+@keyframes ln-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.ln-status {
+  align-self: start;
+  margin-top: 24px;
+  padding: 18px 18px 20px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.ln-status-h {
+  padding-bottom: 14px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.ln-status li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 11px;
+  align-items: center;
+  align-content: start;
+  height: 0;
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0;
+  translate: 0 12px;
+  transition: height 0.4s var(--lp-ease);
+}
+
+/* The card grows with every line that arrives. */
+.ln-status li[data-on] {
+  height: 58px;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    height 0.5s var(--lp-ease),
+    opacity 0.4s,
+    translate 0.6s var(--lp-ease);
+}
+
+.ln-status li[data-on]:last-child {
+  height: 40px;
+}
+
+.ln-status i,
+.ln-status .ln-spin {
+  justify-self: center;
+}
+
+.ln-status li > span:not(.mono) {
+  animation: ln-rise 0.5s var(--lp-ease);
+}
+
+.ln-status .mono {
+  grid-column: 2;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+.ln-status li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 21px;
+  bottom: 1px;
+  left: 6.5px;
+  width: 1px;
+  background: var(--line-3);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.ln-status li[data-on]:not([data-busy], :last-child)::after {
+  transform: none;
+  transition: transform 0.6s var(--lp-ease) 0.2s;
+}
+
+.ln-esc .ln-cap {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+  color: var(--text-2);
+}
+
+.ln-spin {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  animation: ln-spin 0.8s steps(8) infinite;
+}
+
+@keyframes ln-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* The pause button in the hero stops these too. They jump to their end, so
+   nothing stays hidden halfway. */
+[data-held] :is(.ln-esc, .ln-file, .ln-sheet, .ln-play) * {
+  animation: none !important;
+}
+
+/* A label opens from its left edge, then its words are there. */
+@keyframes ln-open {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* ---------- The file panel as an interface (FileSheets.tsx) ---------- */
+
+.fi {
+  position: absolute;
+  inset: 0;
+  color: #f2f7f5;
+}
+
+.fi-rows {
+  --fi-row: 74px;
+  position: absolute;
+  inset: 24% 16% auto;
+  display: grid;
+  gap: 7px;
+}
+
+.fi-slot {
+  position: relative;
+  height: var(--fi-row);
+  border-radius: 4px;
+  background: #ffffff05;
+}
+
+.fi-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--fi-row);
+  margin: 0;
+  padding: 0 24px 0 22px;
+  border-radius: 4px;
+  background: #1c2321;
+  font-size: 17px;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.fi-row b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The edge is a hairline that catches light in two corners only. */
+.fi-row::before,
+.fi-op::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(58% 130% at 0 0, #ffffffb3, #ffffff00),
+    radial-gradient(64% 130% at 100% 100%, #ffffff94, #ffffff00),
+    #ffffff12;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* The request in work: lighter, nearer, with a light that runs around it. */
+.fi-row.is-req {
+  --turn: 0deg;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  height: auto;
+  background: linear-gradient(100deg, #37423e, #2b3532);
+  box-shadow: 0 22px 44px -18px #000000b3;
+  opacity: 0;
+  will-change: transform;
+}
+
+.fi-row.is-req::before {
+  background: conic-gradient(from var(--turn), #0cdda000 0 52%, #0cdda0 86%, #c4f5e4 96%, #0cdda000), #ffffff1f;
+}
+
+.fi-row.is-req[data-done]::before {
+  background: linear-gradient(100deg, #ffffff40, #0cdda0 58%, #7df3cf);
+}
+
+.fi-tag {
+  padding: 1px 10px;
+  border-radius: 99px;
+  background: #0cdda024;
+  color: #4fe6bb;
+}
+
+.is-req .fi-tag {
+  margin-right: -8px;
+  clip-path: inset(0 100% 0 0 round 99px);
+}
+
+.is-req[data-done] .fi-tag {
+  clip-path: inset(0 0 0 0 round 99px);
+  transition: clip-path 0.45s var(--lp-ease);
+}
+
+.fi-row.is-out {
+  color: #a9b5b1;
+  transition: color 0.5s;
+}
+
+.ln-file[data-ready] .fi-row.is-out {
+  color: #f2f7f5;
+}
+
+.fi-row.is-out::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(280deg, #7df3cf, #0cdda0 34%, #0cdda000 72%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.ln-file[data-ready] .fi-row.is-out::after {
+  opacity: 1;
+}
+
+/* Round marks sit on the two joints, in front of everything. */
+.fi-op {
+  position: absolute;
+  top: calc(var(--fi-row) + 3.5px);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #121816;
+  translate: -50% -50%;
+  transition:
+    opacity 0.2s,
+    scale 0.45s var(--lp-ease);
+}
+
+/* The second mark arrives with the first request. */
+.ln-file[data-is="wait"] .fi-op.is-2 {
+  opacity: 0;
+  scale: 0.6;
+}
+
+.fi-op.is-2 {
+  top: calc(var(--fi-row) * 2 + 10.5px);
+}
+
+.fi-op::before {
+  background: linear-gradient(160deg, #ffffffb3, #ffffff3d);
+}
+
+.fi-op svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    opacity 0.2s,
+    scale 0.4s var(--lp-ease);
+}
+
+.fi-op .ln-spin {
+  color: #4fe6bb;
+}
+
+.ln-file:not([data-is="work"]) .fi-op .ln-spin,
+.ln-file:not([data-is="done"]) .fi-check {
+  opacity: 0;
+  scale: 0.5;
+}
+
+.fi-check {
+  color: #4fe6bb;
+}
+
+.fi-log {
+  position: absolute;
+  inset: auto 12px 7.5%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 0;
+  color: #dfe8e5;
+  font-size: 12.5px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.fi-log > span {
+  position: relative;
+}
+
+.fi-log > span + span::before {
+  content: "/";
+  position: absolute;
+  left: -13px;
+  color: #6b7773;
+}
+
+.fi-log .fi-tag {
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-weight: 400;
+}
+
+/* A small square works on the request, then opens into the answer. */
+.ln-sheet-a {
+  position: relative;
+  margin-top: 14px;
+  padding: 10px 11px;
+  background: linear-gradient(90deg, #0cdda0, #c4f5e4);
+  color: #101715;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+}
+
+.ln-sheet .ln-sheet-a .ln-spin {
+  inset: 14px auto auto 14px;
+  z-index: 0;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.6;
+  opacity: 0;
+}
+
+.ln-sheet-a > span {
+  display: block;
+}
+
+.ln-sheet[aria-pressed="true"] .ln-sheet-a {
+  clip-path: inset(0);
+  animation: ln-answer 1.9s var(--lp-ease-io) 0.3s backwards;
+}
+
+.ln-sheet[aria-pressed="true"] .ln-sheet-a > span {
+  animation: ln-rise 0.5s var(--lp-ease) 1.75s backwards;
+}
+
+.ln-sheet[aria-pressed="true"] .ln-sheet-a .ln-spin {
+  animation:
+    ln-spin 0.8s steps(8) infinite,
+    ln-busy 1.5s linear 0.3s;
+}
+
+@keyframes ln-answer {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  18%,
+  68% {
+    clip-path: inset(0 calc(100% - 42px) 0 0);
+  }
+}
+
+@keyframes ln-busy {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The console plays in order: the request is typed (--typed), then each call
+   gets a turn (--turn): it works for a moment and its answer opens. */
+.ln-play {
+  --turn: 0.8s;
+}
+
+.cx-steps li {
+  align-items: center;
+  transition: none;
+}
+
+.cx-steps .is-off {
+  visibility: hidden;
+}
+
+.cx-res {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+}
+
+.cx-res > * {
+  grid-area: 1 / 1;
+}
+
+.cx-res .ln-spin {
+  color: var(--text-3);
+  opacity: 0;
+}
+
+.cx-steps .cx-out {
+  margin-block: -2px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--text);
+  transition: none;
+}
+
+.cx-steps .is-no .cx-out {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.cx-done.is-no {
+  color: var(--red);
+}
+
+.cx-done.is-no svg {
+  stroke: var(--red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ln-play[data-reveal="wait"] .cx-ch,
+  .ln-play[data-reveal="wait"] .cx-done {
+    opacity: 0;
+  }
+
+  .ln-play[data-reveal="in"] .cx-ch {
+    animation: ln-type 1ms linear calc(var(--c) * 18ms) backwards;
+  }
+
+  .ln-play[data-reveal="in"] .cx-steps li {
+    animation: ln-rise 0.5s var(--lp-ease) calc(var(--typed) + 0.35s + var(--i) * var(--turn)) backwards;
+  }
+
+  .ln-play[data-reveal="in"] .cx-res .ln-spin {
+    animation:
+      ln-spin 0.8s steps(8) infinite,
+      ln-busy 0.62s linear calc(var(--typed) + 0.4s + var(--i) * var(--turn));
+  }
+
+  .ln-play[data-reveal="in"] .cx-out {
+    animation: ln-open 0.45s var(--lp-ease) calc(var(--typed) + 0.95s + var(--i) * var(--turn)) backwards;
+  }
+
+  .ln-play[data-reveal="in"] .cx-done {
+    transition: none;
+    animation: ln-rise 0.5s var(--lp-ease) calc(var(--typed) + 0.6s + var(--n) * var(--turn)) backwards;
+  }
+
+  .ln-play[data-reveal="in"] .cx-done path {
+    transition: none;
+    animation: ln-draw 0.45s var(--lp-ease) calc(var(--typed) + 0.75s + var(--n) * var(--turn)) backwards;
+  }
+}
+
+@keyframes ln-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes ln-type {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (min-width: 861px) and (max-width: 1180px), (max-width: 600px) {
+  /* Room for the full status card, so the page below stays put while it grows. */
+  .ln-esc {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(310px, auto) auto;
+  }
+
+  .ln-esc canvas {
+    height: 230px;
+  }
+
+  .ln-steps {
+    font-size: 14px;
+  }
+
+  .ln-steps li {
+    gap: 7px;
+  }
+
+  .ln-steps li:not(:last-child)::after {
+    margin-right: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .fi-rows {
+    --fi-row: 52px;
+    inset: 15% 12% auto;
+  }
+
+  .fi-row {
+    padding: 0 16px 0 14px;
+    font-size: 14px;
+  }
+
+  .fi-op {
+    width: 32px;
+    height: 32px;
+  }
+
+  .fi-op svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .fi-log {
+    inset: auto 0 9%;
+    display: grid;
+    justify-items: center;
+  }
+
+  /* One at a time, in the same place. */
+  .fi-log > span {
+    grid-area: 1 / 1;
+  }
+
+  .fi-log > span + span::before {
+    content: none;
+  }
+}
+
+/* The longer of the two outcomes takes two lines here. */
+@media (max-width: 480px) {
+  .cx-done {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ln-esc, .ln-file, .ln-sheet, .ln-play) *,
+  :is(.ln-esc, .ln-file, .ln-sheet, .ln-play) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
