@@ -9,8 +9,6 @@ import {
   ago,
   atRisk,
   bondFree,
-  bondLocked,
-  bondPending,
   claimEarnings,
   earnings,
   extendOffer,
@@ -46,12 +44,6 @@ export function ProviderOverview() {
     <>
       <PageHead
         title="Provide GPUs"
-        context="Example data."
-        actions={
-          <Link className="lp-btn" href="/app/provider/auctions">
-            Open auctions
-          </Link>
-        }
       />
       <ProviderNav />
       <ProviderGate what="your provider console">
@@ -73,9 +65,7 @@ function Body() {
             Add a pool
           </Link>
         }
-      >
-        Add a pool to start bidding.
-      </Empty>
+      />
     );
   }
   return (
@@ -95,7 +85,7 @@ function Body() {
 
 // ---------- needs attention ----------
 
-type Item = { key: string; tone: Tone | "win"; word: string; what: ReactNode; why: ReactNode; act: ReactNode };
+type Item = { key: string; tone: Tone | "win"; word: string; what: ReactNode; why?: ReactNode; act: ReactNode };
 
 function useRestart() {
   const [busy, setBusy] = useState<string | null>(null);
@@ -138,11 +128,6 @@ function Attention({ s, now }: { s: ProviderState; now: number }) {
       tone: "win",
       word: "Ready",
       what: `${usdgText(e.claimable)} to claim`,
-      why: (
-        <Meta icon="coins" label="Paid to">
-          {short(PROVIDER_ADDRESS)}
-        </Meta>
-      ),
       act: (
         <button
           type="button"
@@ -222,7 +207,6 @@ function Attention({ s, now }: { s: ProviderState; now: number }) {
       tone: left <= 0 ? "bad" : "warn",
       word: left <= 0 ? "Expired" : "Expiring",
       what: left <= 0 ? `Offer on ${pool?.name ?? "a pool"} expired` : `Offer on ${pool?.name ?? "a pool"} expires in ${span(left)}`,
-      why: "It stops bidding then.",
       act: (
         <button type="button" className="lp-btn lp-btn-sm" onClick={() => extendOffer(o.id)}>
           Extend 24 h
@@ -274,7 +258,7 @@ function Attention({ s, now }: { s: ProviderState; now: number }) {
   }
 
   return (
-    <Section id="pd-attn" title="Needs attention" aside={items.length ? `${items.length} ${items.length === 1 ? "item" : "items"}` : undefined}>
+    <Section id="pd-attn" title="Needs attention">
       {claimed && (
         <div className="ap-alert is-good" role="status" style={{ marginBottom: 16 }}>
           <div>
@@ -288,7 +272,7 @@ function Attention({ s, now }: { s: ProviderState; now: number }) {
         </Note>
       )}
       {items.length === 0 ? (
-        <p className="pd-calm">All clear. Leases on time, pools ready.</p>
+        <p className="pd-calm">All clear.</p>
       ) : (
         <ul className="pd-attn">
           {items.map((it) => (
@@ -296,7 +280,7 @@ function Attention({ s, now }: { s: ProviderState; now: number }) {
               <Word tone={it.tone}>{it.word}</Word>
               <div>
                 <p className="pd-attn-what">{it.what}</p>
-                <p className="pd-attn-why">{it.why}</p>
+                {it.why && <p className="pd-attn-why">{it.why}</p>}
               </div>
               <div className="pd-attn-act">{it.act}</div>
             </li>
@@ -314,9 +298,7 @@ function Running({ s, now }: { s: ProviderState; now: number }) {
   return (
     <Section id="pd-running" title="Running work">
       {running.length === 0 ? (
-        <Empty title="No running work" action={<Link className="ap-link" href="/app/provider/auctions">See open auctions</Link>}>
-          Won auctions show here.
-        </Empty>
+        <Empty title="No running work" action={<Link className="ap-link" href="/app/provider/auctions">See open auctions</Link>} />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -351,15 +333,9 @@ function Running({ s, now }: { s: ProviderState; now: number }) {
                       <Meta icon="clock" label="Deadline">
                         in {span(l.deadline - now)}
                       </Meta>
-                      <span className="pd-sub">{utcTime(l.deadline)}</span>
                     </td>
                     <td data-k="Status">
                       <Word tone={stalled || risk ? "warn" : "neutral"}>{stalled ? "Stalled" : risk ? "At risk" : "On track"}</Word>
-                      <span className="pd-sub">
-                        <Meta icon="cpu" label="Slots">
-                          {l.slots}
-                        </Meta>
-                      </span>
                     </td>
                     <td data-k="Earn up to" className="r">
                       <Usdg micro={usd(leaseMaxCredit(l))} />
@@ -382,11 +358,9 @@ function HealthTable({ s, now }: { s: ProviderState; now: number }) {
   const live = s.pools.filter((p) => p.stage === "approved");
   const pool = open ? poolOf(s, open) : undefined;
   return (
-    <Section id="pd-health" title="Pool health" aside="Excluded after 45 s silent">
+    <Section id="pd-health" title="Pool health">
       {live.length === 0 ? (
-        <Empty title="No pool is live yet" action={<Link className="ap-link" href="/app/provider/setup">Finish setup</Link>}>
-          Pools show here after the benchmark.
-        </Empty>
+        <Empty title="No pool is live yet" action={<Link className="ap-link" href="/app/provider/setup">Finish setup</Link>} />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -427,12 +401,9 @@ function HealthTable({ s, now }: { s: ProviderState; now: number }) {
                     </td>
                     <td data-k="Last probe">
                       {pr ? (
-                        <>
-                          <span className="pd-num">
-                            {pr.ok ? "Passed" : "Failed"} {ago(pr.at, now)}
-                          </span>
-                          <span className="pd-sub">{pr.ttftMs ? `${pr.ttftMs} ms` : "No response"}</span>
-                        </>
+                        <span className="pd-num">
+                          {pr.ok ? "Passed" : "Failed"} {ago(pr.at, now)}
+                        </span>
                       ) : (
                         <span className="pd-sub">None yet</span>
                       )}
@@ -483,7 +454,6 @@ function ProbeHistory({ pool, now }: { pool: Pool; now: number }) {
               <tr key={`${p.at}-${p.note}`}>
                 <td className="ap-td-main">
                   <span className="pd-num">{utcTime(p.at)}</span>
-                  <span className="pd-sub">{ago(p.at, now)}</span>
                 </td>
                 <td data-k="Kind">{p.note.split(".")[0]}</td>
                 <td data-k="Result">
@@ -507,7 +477,7 @@ function Earnings({ s, now }: { s: ProviderState; now: number }) {
   const e = earnings(s, now);
   const payouts = s.moves.filter((m) => m.kind === "payout");
   return (
-    <Section id="pd-earn" title="Earnings" aside="Buyer pays the 5% fee">
+    <Section id="pd-earn" title="Earnings">
       <Facts
         items={[
           { k: "Ready to claim", v: <Usdg micro={usd(e.claimable)} /> },
@@ -593,11 +563,8 @@ function Earnings({ s, now }: { s: ProviderState; now: number }) {
 
 // ---------- side ----------
 
+// Pools and slots stand in "Pool health", so they are not counted again here.
 function SideSummary({ s, now }: { s: ProviderState; now: number }) {
-  const live = s.pools.filter((p) => p.stage === "approved");
-  const ready = live.filter((p) => poolHealth(p, now).ready).length;
-  const slots = live.reduce((a, p) => a + p.slots, 0);
-  const used = live.reduce((a, p) => a + slotsInUse(s, p.id, now), 0);
   return (
     <div className="ap-stack">
       <div className="pd-side-art">
@@ -605,20 +572,10 @@ function SideSummary({ s, now }: { s: ProviderState; now: number }) {
       </div>
       <Kv
         rows={[
-          { k: <Meta icon="server">Pools ready</Meta>, v: `${ready} of ${s.pools.length}` },
-          { k: <Meta icon="cpu">Slots used</Meta>, v: `${used} of ${slots}` },
           { k: <Meta icon="shield">Free bond</Meta>, v: <Usdg micro={usd(Math.max(0, bondFree(s, now)))} /> },
-          { k: <Meta icon="lock">Locked</Meta>, v: <Usdg micro={usd(bondLocked(s, now))} /> },
-          { k: <Meta icon="gavel">Held</Meta>, v: <Usdg micro={usd(bondPending(s))} /> },
           { k: <Meta icon="coins">Payout</Meta>, v: <CopyText value={PROVIDER_ADDRESS} display={short(PROVIDER_ADDRESS)} label="payout address" /> },
         ]}
       />
-      <div className="ap-actions">
-        <Link className="ap-link pd-link" href="/app/provider/bond">
-          Bond
-          <Icon name="arrowUpRight" />
-        </Link>
-      </div>
     </div>
   );
 }

@@ -811,6 +811,7 @@
 .ap-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 32px 48px;
 }
 
@@ -1312,6 +1313,19 @@
   letter-spacing: -0.2px;
 }
 
+/* Under a section title, the empty line is an answer, not a second title. */
+.ap-sec .ap-empty.is-plain {
+  padding: 4px 0;
+}
+
+.ap-sec .is-plain .ap-empty-title {
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 .ap-empty p:not(.ap-empty-title) {
   margin-top: 6px;
   color: var(--text-2);
@@ -1550,6 +1564,11 @@
   line-height: 22px;
 }
 
+.ap-more {
+  margin-top: 16px;
+}
+
+.ap-more > summary,
 .ap-siwe-more > summary {
   width: fit-content;
   color: var(--text-2);
@@ -1558,10 +1577,12 @@
   cursor: pointer;
 }
 
+.ap-more > summary:hover,
 .ap-siwe-more > summary:hover {
   color: var(--text);
 }
 
+.ap-more[open] > summary,
 .ap-siwe-more[open] > summary {
   margin-bottom: 10px;
 }
@@ -1775,6 +1796,16 @@
     text-align: left;
   }
 
+  /* With two columns, the second cell needs no label on every row. */
+  .ap-table.is-stack td.ap-td-main + td:nth-child(2):last-child {
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .ap-table.is-stack td.ap-td-main + td:nth-child(2):last-child::before {
+    content: none;
+  }
+
   /* Text actions get a full thumb-sized target on phones. */
   .ap-td-act .ap-link,
   .ap-sec .ap-link {
@@ -1915,10 +1946,6 @@
   font-size: 13px;
 }
 
-.mk-age {
-  color: var(--text-2);
-}
-
 .mk-table tr.is-stale td {
   color: var(--text-2);
 }
@@ -2023,8 +2050,7 @@
 
 .wl-money {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
-  gap: 24px 56px;
+  gap: 24px;
   padding-bottom: 48px;
 }
 
@@ -2042,7 +2068,6 @@
 }
 
 .wl-split {
-  grid-column: 1;
   display: flex;
   gap: 3px;
   height: 10px;
@@ -2070,22 +2095,19 @@
 }
 
 .wl-parts {
-  grid-column: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   margin: 0;
 }
 
-.wl-parts > div,
-.wl-side > div {
+.wl-parts > div {
   display: grid;
   gap: 4px;
   align-content: start;
 }
 
-.wl-parts dt,
-.wl-side dt {
+.wl-parts dt {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2093,13 +2115,11 @@
   font-size: 13px;
 }
 
-.wl-parts dd,
-.wl-side dd {
+.wl-parts dd {
   margin: 0;
 }
 
-.wl-parts dd:first-of-type,
-.wl-side dd:first-of-type {
+.wl-parts dd:first-of-type {
   font-size: 18px;
   line-height: 24px;
   font-weight: 500;
@@ -2109,21 +2129,6 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-}
-
-.wl-side {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  display: grid;
-  gap: 24px;
-  align-content: start;
-  margin: 0;
-  padding-left: 32px;
-  border-left: 1px solid var(--line);
-}
-
-.wl-side a {
-  color: var(--brand);
 }
 
 .wl-low {
@@ -2140,7 +2145,7 @@
 }
 
 .wl-kind .ap-ic,
-.wl-side dt .ap-ic {
+.wl-parts dt .ap-ic {
   color: var(--text-3);
 }
 
@@ -2163,13 +2168,6 @@
   white-space: nowrap;
 }
 
-.wl-tx {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .wl-amt {
   white-space: nowrap;
   font-weight: 500;
@@ -2180,11 +2178,7 @@
 }
 
 .wl-sum {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
   padding-top: 14px;
-  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -2305,21 +2299,6 @@
   padding: 8px 0;
 }
 
-@media (max-width: 960px) {
-  .wl-money {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .wl-side {
-    grid-column: 1;
-    grid-row: auto;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 20px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-}
-
 @media (max-width: 760px) {
   .wl-signin {
     grid-template-columns: minmax(0, 1fr);
@@ -2332,8 +2311,8 @@
   }
 
   .wl-parts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
   }
 
   .wl-pol {
@@ -2351,18 +2330,9 @@
     line-height: 36px;
   }
 
-  .wl-side {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .wl-form-two,
   .wl-checks.is-models {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .wl-sum {
-    flex-direction: column;
-    gap: 4px;
   }
 
   .wl-pol-log {
@@ -2397,11 +2367,6 @@
 
 .mk-q .input {
   padding-left: 12px;
-}
-
-.mk-metas {
-  flex-direction: column;
-  gap: 2px;
 }
 
 .mk-foot {
@@ -2460,12 +2425,6 @@
   }
 }
 
-.wl-sum-l {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-}
-
 /* The logo picker pill (components/LogoPicker.tsx) needs room the app header
    doesn't have on phones, where the wallet chip and Menu take the right side. */
 @media (max-width: 560px) {
@@ -2508,18 +2467,6 @@
 
 .pv-models {
   color: var(--text-2);
-}
-
-.pv-ontime {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.pv-sub {
-  color: var(--text-3);
-  font-size: 12px;
-  line-height: 16px;
 }
 
 .pv-facts {

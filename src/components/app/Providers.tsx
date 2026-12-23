@@ -22,27 +22,13 @@ function Note({ children }: { children: string }) {
 /** On-time share, or "Limited history" under ten eligible assignments. Never a perfect score by default. */
 function OnTime({ r }: { r: PublicRecord }) {
   const share = onTimeShare(r);
-  if (share === null)
-    return (
-      <span className="pv-ontime">
-        <span>Limited history</span>
-        <span className="pv-sub">{r.eligible} eligible</span>
-      </span>
-    );
-  return (
-    <span className="pv-ontime">
-      <span className="num">{share.toFixed(1)}%</span>
-      <span className="pv-sub num">
-        {r.onTime} of {r.eligible}
-      </span>
-    </span>
-  );
+  return share === null ? <span className="dim">Limited history</span> : <span className="num">{share.toFixed(1)}%</span>;
 }
 
 export function ProvidersList() {
   return (
     <div className="ap-page">
-      <PageHead title="Providers" context="Last 30 days. Example data." />
+      <PageHead title="Providers" context="Last 30 days" />
       <div className="ap-table-wrap">
         <table className="ap-table is-stack pv-table">
           <thead>
@@ -120,9 +106,7 @@ export function ProviderView({ id }: { id: string }) {
               All providers
             </Link>
           }
-        >
-          The example data has {PUBLIC_RECORDS.length} providers.
-        </Empty>
+        />
       </div>
     );
   }
@@ -135,15 +119,9 @@ export function ProviderView({ id }: { id: string }) {
       <PageHead
         title={r.name}
         context={
-          <span className="ap-metas">
-            <Meta icon="globe" label="Region">
-              {r.region}
-            </Meta>
-            <Meta icon="cpu" label="Models">
-              {r.models.length} models
-            </Meta>
-            <Meta icon="info">Example data</Meta>
-          </span>
+          <Meta icon="globe" label="Region">
+            {r.region}
+          </Meta>
         }
         actions={
           <Link href="/app/providers" className="lp-btn">
@@ -175,14 +153,11 @@ export function ProviderView({ id }: { id: string }) {
             },
             { k: "Jobs", v: n(r.assignments) },
             { k: "Rows accepted", v: n(r.acceptedRows) },
-            { k: "Late", v: n(r.late) },
             { k: "Replaced", v: n(r.replacements) },
             { k: "Upheld claims", v: n(r.upheldClaims) },
           ]}
         />
-        <Note>
-          {`Under ${LIMITED_HISTORY} eligible jobs, so no on-time score yet.`}
-        </Note>
+        {share === null && <Note>{`A score needs ${LIMITED_HISTORY} eligible jobs.`}</Note>}
       </Section>
 
       <Section id="pv-models" title="Models">
@@ -192,9 +167,6 @@ export function ProviderView({ id }: { id: string }) {
               <tr>
                 <th scope="col">Model</th>
                 <th scope="col">Revision</th>
-                <th scope="col" className="r">
-                  Context
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -206,9 +178,6 @@ export function ProviderView({ id }: { id: string }) {
                     <td data-k="Revision" className="dim">
                       {m?.revision ?? ""}
                     </td>
-                    <td className="r num" data-k="Context">
-                      {m ? `${n(m.context)} tokens` : ""}
-                    </td>
                   </tr>
                 );
               })}
@@ -217,14 +186,8 @@ export function ProviderView({ id }: { id: string }) {
         </div>
       </Section>
 
-      <Section id="pv-jobs" title="Your jobs">
-        {!s.hydrated || !now ? (
-          <p className="ap-note">Loading</p>
-        ) : !s.session ? (
-          <Note>Sign in to see your jobs here.</Note>
-        ) : mine.length === 0 ? (
-          <Note>{`None of your jobs ran on ${r.name} yet.`}</Note>
-        ) : (
+      {now > 0 && mine.length > 0 && (
+        <Section id="pv-jobs" title="Your jobs">
           <div className="ap-table-wrap">
             <table className="ap-table is-stack pv-table">
               <thead>
@@ -266,8 +229,8 @@ export function ProviderView({ id }: { id: string }) {
               </tbody>
             </table>
           </div>
-        )}
-      </Section>
+        </Section>
+      )}
     </div>
   );
 }

@@ -9,7 +9,6 @@ import { providerHref } from "@/lib/providerRecord";
 import {
   AUCTION_MS,
   CHAIN_ID,
-  CHAIN_NAME,
   CHALLENGE_MS,
   KEEP_FILES_MS,
   LEASE_ROWS,
@@ -42,7 +41,7 @@ import {
   type Job,
   type OfferRec,
 } from "@/lib/store";
-import { CopyText, Dialog, Empty, Facts, Icon, Kv, Loading, Meta, PageHead, Section, Usdg, useNow, type IconName } from "./ui";
+import { CopyText, Dialog, Empty, Facts, Icon, Kv, Loading, PageHead, Section, Usdg, useNow, type IconName } from "./ui";
 import { SignInDialog } from "./Wallet";
 
 /** A short label led by an icon, for table and list labels. */
@@ -223,9 +222,7 @@ export function JobView({ id }: { id: string }) {
               Sign in with Ethereum
             </button>
           }
-        >
-          Signing in cannot spend your funds.
-        </Empty>
+        />
         <SignInDialog open={signing} onClose={() => setSigning(false)} />
       </div>
     );
@@ -291,7 +288,7 @@ export function JobView({ id }: { id: string }) {
     <div className="ap-page">
       <PageHead
         title={getModel(job.model)?.name ?? job.model}
-        dim={`${n(job.rows)} rows, ${job.windowH} h window.`}
+        dim={`${n(job.rows)} rows`}
         context={
           <span className="jv-states">
             <span className="jv-state" title="Work">
@@ -299,11 +296,14 @@ export function JobView({ id }: { id: string }) {
               <span className="sr-only">Work: </span>
               <StateChip state={workState(job, now)} />
             </span>
-            <span className="jv-state" title="Escrow">
-              <Icon name="lock" />
-              <span className="sr-only">Escrow: </span>
-              <StateChip state={escrowState(job)} />
-            </span>
+            {/* Until delivery the hold just waits: "Your money" shows it. */}
+            {job.phase !== "auction" && job.phase !== "running" && (
+              <span className="jv-state" title="Escrow">
+                <Icon name="lock" />
+                <span className="sr-only">Escrow: </span>
+                <StateChip state={escrowState(job)} />
+              </span>
+            )}
             <CopyText value={job.id} label="job ID" />
           </span>
         }
@@ -323,7 +323,7 @@ export function JobView({ id }: { id: string }) {
           <BandFacts job={job} now={now} />
         </div>
         <aside className="ap-side" aria-label="Your money">
-          <MoneyBox job={job} now={now} />
+          <MoneyBox job={job} />
         </aside>
       </div>
 
@@ -362,10 +362,7 @@ export function JobView({ id }: { id: string }) {
             job={job}
             now={now}
             files={files}
-            onChallenge={() => setChallenging(true)}
             onReceipt={() => setReceiptOpen(true)}
-            onRetry={retryFailed}
-            retrying={retrying}
           />
         )}
       </div>
@@ -498,11 +495,7 @@ function Now({
   switch (job.phase) {
     case "auction":
       if (t < AUCTION_MS) {
-        title = (
-          <>
-            Providers are bidding. <span className="dim">Closes in {protoClock(AUCTION_MS - t)}.</span>
-          </>
-        );
+        title = "Providers are bidding.";
         actions = (
           <button type="button" className="lp-btn" onClick={() => cancelJob(job.id)}>
             <Icon name="refund" />
@@ -510,11 +503,7 @@ function Now({
           </button>
         );
       } else {
-        title = (
-          <>
-            No eligible bid yet. <span className="dim">Full refund in {protoClock(NO_AWARD_MS - t)}.</span>
-          </>
-        );
+        title = "No eligible bid yet.";
       }
       break;
     case "running":
@@ -525,11 +514,7 @@ function Now({
           </>
         );
       } else {
-        title = (
-          <>
-            {provider} is running your rows. <span className="dim">{Math.floor(c.p * 100)}% done.</span>
-          </>
-        );
+        title = <>{provider} is running your rows.</>;
         if (c.row < job.rows)
           actions = (
             <button type="button" className="lp-btn" onClick={onStop}>
@@ -567,6 +552,9 @@ function Now({
               Challenge
             </button>
             {retry}
+            <button type="button" className="lp-btn" onClick={() => endChallengeWindow(job.id)}>
+              End window (demo)
+            </button>
           </>
         );
       }
@@ -632,18 +620,24 @@ function Now({
   );
 }
 
+/** Only what is known in this phase and not said elsewhere on the page. The run panel counts the rows while they run. */
 function BandFacts({ job, now }: { job: Job; now: number }) {
+  if (job.phase === "no-award" || job.phase === "cancelled") return null;
   const c = counts(job, now);
-  const m = money(job);
-  const awarded =
-    !!m.winner &&
-    (job.phase === "running" || job.phase === "delivered" || job.phase === "final" || (job.phase === "cancelled" && !!job.stop));
+  const { winner } = money(job);
+  const deadline = { k: "Deadline", v: when(deadlineAt(job), now) };
+  if (job.phase === "auction" || !winner) return <Facts className="jv-facts" items={[deadline]} />;
+  if (job.phase === "running")
+    return (
+      <Facts
+        className="jv-facts"
+        items={[
+          { k: "Due", v: when(job.stop ? deliveredAt(job) : job.createdAt + winner.deliveryMin * 60_000, now) },
+          deadline,
+        ]}
+      />
+    );
   const swapped = job.replacement && c.row >= job.replacement.atRow;
-  const provider = !awarded ? null : swapped ? job.replacement!.to : m.winner!.provider;
-  const delivered = job.phase === "delivered" || job.phase === "final";
-  const stopped = job.phase === "no-award" || job.phase === "cancelled";
-  const later = <span className="dim">{stopped ? "None" : "At award"}</span>;
-
   return (
     <Facts
       className="jv-facts"
@@ -657,17 +651,12 @@ function BandFacts({ job, now }: { job: Job; now: number }) {
             </>
           ),
         },
-        { k: "Failed", v: n(c.failed) },
-        { k: swapped ? `After ${job.replacement!.from}` : "Provider", v: provider ? <Prov name={provider} /> : later },
         {
-          k: delivered ? "Delivered" : "Due",
-          v: delivered
-            ? when(deliveredAt(job), now)
-            : awarded && !stopped
-              ? when(job.stop ? deliveredAt(job) : job.createdAt + m.winner!.deliveryMin * 60_000, now)
-              : later,
+          k: swapped ? `After ${job.replacement!.from}` : "Provider",
+          v: <Prov name={swapped ? job.replacement!.to : winner.provider} />,
         },
-        { k: "Deadline", v: when(deadlineAt(job), now) },
+        { k: "Delivered", v: when(deliveredAt(job), now) },
+        deadline,
       ]}
     />
   );
@@ -675,7 +664,7 @@ function BandFacts({ job, now }: { job: Job; now: number }) {
 
 /* ---------- Money summary: hold = charge + returned ---------- */
 
-function MoneyBox({ job, now }: { job: Job; now: number }) {
+function MoneyBox({ job }: { job: Job }) {
   const delivered = job.phase === "delivered" || job.phase === "final";
   const sw = (cls: string, label: string) => (
     <>
@@ -694,49 +683,23 @@ function MoneyBox({ job, now }: { job: Job; now: number }) {
       { k: sw("is-back", "Returned"), v: <Usdg micro={job.refund} /> },
       locked,
     ];
-    if (job.phase === "delivered")
-      note = (
-        <Note icon="lock" className="jv-money-note">
-          {job.challenge
-            ? `Charge held for review, at most until ${when(rulingDueAt(job), now)}.`
-            : `Charge held until ${when(challengeEndsAt(job), now)}.`}
-        </Note>
-      );
-    else if (job.ruling)
-      note = (
-        <Note icon="gavel" className="jv-money-note">
-          {job.ruling.kind === "timeout" ? "No ruling in 72 h. Charge returned." : `Proposed ${formatMicro(job.ruling.before.charge)}, after review ${formatMicro(job.charge)}.`}
-        </Note>
-      );
   } else if (job.phase === "running" && job.mode === "now") {
-    rows = [
-      { k: "Charged", v: <Usdg micro="0" /> },
-      { k: <K icon="lock">Held, quoted max</K>, v: <Usdg micro={job.budget} /> },
-    ];
+    rows = [{ k: <K icon="lock">Held, quoted max</K>, v: <Usdg micro={job.budget} /> }];
     note = (
       job.stop ? <Note className="jv-money-note">Only rows before the stop are billed.</Note> : null
     );
   } else if (job.phase === "running") {
     rows = [
       { k: <K icon="refund">Back at award</K>, v: <Usdg micro={job.awardRelease ?? "0"} /> },
-      { k: "Charged", v: <Usdg micro="0" /> },
       { k: <K icon="lock">Held, ceiling</K>, v: <Usdg micro={(BigInt(job.budget) - BigInt(job.awardRelease ?? "0")).toString()} /> },
     ];
     note = (
       job.stop ? <Note className="jv-money-note">Only rows before the stop are billed.</Note> : null
     );
   } else if (job.phase === "auction") {
-    rows = [
-      { k: "Ceiling", v: <span className="dim">At award</span> },
-      { k: "Charged", v: <Usdg micro="0" /> },
-      { k: <K icon="lock">Held</K>, v: <Usdg micro={job.budget} /> },
-    ];
+    rows = [{ k: <K icon="lock">Held</K>, v: <Usdg micro={job.budget} /> }];
   } else {
-    rows = [
-      { k: "Charged", v: <Usdg micro="0" /> },
-      { k: <K icon="refund">Returned</K>, v: <Usdg micro={job.budget} /> },
-      locked,
-    ];
+    rows = [{ k: <K icon="refund">Returned</K>, v: <Usdg micro={job.budget} /> }];
   }
 
   const budget = Number(job.budget) || 1;
@@ -744,7 +707,6 @@ function MoneyBox({ job, now }: { job: Job; now: number }) {
     <div className="ap-box jv-money">
       <div className="ap-box-head">
         <h2 className="ap-h3">Your money</h2>
-        <span className="ap-note">USDG</span>
       </div>
       {delivered && (
         <div className="jv-split" aria-hidden="true">
@@ -753,13 +715,8 @@ function MoneyBox({ job, now }: { job: Job; now: number }) {
           <span className="is-back" style={{ flexGrow: Number(job.refund) / budget }} />
         </div>
       )}
-      <Kv rows={rows} total />
+      <Kv rows={rows} total={rows.length > 1} />
       {note}
-      <div className="jv-money-tx" title="Funding transaction">
-        <Icon name="chain" size={14} />
-        <span className="sr-only">Funding transaction</span>
-        <CopyText value={job.fundTx} display={short(job.fundTx, 10, 6)} label="funding transaction" />
-      </div>
     </div>
   );
 }
@@ -776,26 +733,25 @@ function Track({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] })
       {job.phase === "auction" && (
         <Section
           id="jv-auc"
-          title={t < AUCTION_MS ? "Auction." : "Award."}
-          dim={t < AUCTION_MS ? "Sealed until T + 02:00." : "Bids opened."}
-          aside={<Meta icon="clock">Demo, {SPEED}x speed</Meta>}
+          title={t < AUCTION_MS ? "Auction" : "Award"}
+          hideTitle
         >
           <AuctionInk job={job} t={t} />
         </Section>
       )}
       {job.phase === "running" && (
-        <Section id="jv-run" title="Run" aside={<Meta icon="clock">Demo speed</Meta>}>
+        <Section id="jv-run" title="Run" hideTitle>
           <RunInk job={job} now={now} />
         </Section>
       )}
       {job.mode === "now" ? (
-        <Section id="jv-book" title="Booking." dim="Fixed price, no auction.">
+        <Section id="jv-book" title="Booking">
           <Booking job={job} />
         </Section>
       ) : (
         closed &&
         (job.phase !== "cancelled" || job.stop) && (
-          <Section id="jv-bids" title="Bids." dim="Lowest eligible max bill wins.">
+          <Section id="jv-bids" title="Bids">
             <BidTable job={job} />
           </Section>
         )
@@ -809,16 +765,12 @@ function Track({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] })
             rows={[
               { k: <K icon="file">File</K>, v: job.fileName },
               { k: <K icon="shield">Digest</K>, v: <span className="ap-id">{short(job.digest, 10, 6)}</span> },
-              { k: <K icon="globe">Regions</K>, v: job.regions.length ? job.regions.join(", ") : "Any" },
             ]}
           />
           <Kv
             rows={[
+              { k: <K icon="globe">Regions</K>, v: job.regions.length ? job.regions.join(", ") : "Any" },
               { k: <K icon="server">Replacement</K>, v: job.allowReplace ? "Allowed" : "Off" },
-              job.mode === "now"
-                ? { k: <K icon="play">Booking</K>, v: "Book now" }
-                : { k: <K icon="refund">No award by</K>, v: "T + 05:00" },
-              { k: <K icon="chain">Network</K>, v: `${CHAIN_NAME}, ${CHAIN_ID}` },
             ]}
           />
         </div>
@@ -839,9 +791,7 @@ function AuctionInk({ job, t }: { job: Job; t: number }) {
     <div className="ap-ink jv-ink">
       <div className="ap-ink-head">
         <span>{open ? "Sealed auction" : "Award window"}</span>
-        <span className="num">
-          {bidsIn.length} sealed {bidsIn.length === 1 ? "bid" : "bids"}
-        </span>
+        <span>Demo, {SPEED}x speed</span>
       </div>
       <div className="ap-ink-body">
         <div className="jv-clock">
@@ -876,7 +826,6 @@ function AuctionInk({ job, t }: { job: Job; t: number }) {
 
 function RunInk({ job, now }: { job: Job; now: number }) {
   const c = counts(job, now);
-  const winner = job.offers.find((o) => o.id === job.winner);
   const leases = Math.ceil(job.rows / LEASE_ROWS);
   const leaseNow = job.stop
     ? Math.max(1, Math.ceil(job.stop.row / LEASE_ROWS))
@@ -891,7 +840,6 @@ function RunInk({ job, now }: { job: Job; now: number }) {
     const running = !job.stop && i === leaseNow && c.p < 1;
     const bad = failedIdx.filter((k) => k >= a && k < b).length;
     const swap = job.replacement;
-    const prov = swap && a >= swap.atRow ? swap.to : winner?.provider;
     if (swap && a >= swap.atRow && a - LEASE_ROWS < swap.atRow) {
       lines.push(
         <li key={`swap-${i}`} className="is-note">
@@ -908,7 +856,7 @@ function RunInk({ job, now }: { job: Job; now: number }) {
           lease {String(i).padStart(pad, "0")}/{leases}
         </span>
         <span>
-          rows {a + 1}-{b} · {prov} · {running ? "running" : `${b - a - bad} accepted${bad ? `, ${bad} failed` : ""}`}
+          rows {a + 1}-{b} · {running ? "running" : `${b - a - bad} accepted${bad ? `, ${bad} failed` : ""}`}
         </span>
       </li>,
     );
@@ -924,7 +872,7 @@ function RunInk({ job, now }: { job: Job; now: number }) {
     <div className="ap-ink jv-ink">
       <div className="ap-ink-head">
         <span>Run log</span>
-        <span className="num">{Math.floor(c.p * 100)}%</span>
+        <span>Demo speed</span>
       </div>
       <div className="ap-ink-body">
         <div className="jv-clock">
@@ -940,7 +888,6 @@ function RunInk({ job, now }: { job: Job; now: number }) {
         <ol className="jv-log" aria-label="Run log">
           {lines}
         </ol>
-        <p className="jv-ink-foot">Leases last 90 s, renewed every 30 s.</p>
       </div>
     </div>
   );
@@ -956,6 +903,10 @@ function Booking({ job }: { job: Job }) {
         rows={[
           { k: <K icon="server">Provider</K>, v: <Prov name={o.provider} /> },
           { k: <K icon="globe">Region</K>, v: o.region },
+        ]}
+      />
+      <Kv
+        rows={[
           {
             k: <K icon="coins">Per 1M</K>,
             v: (
@@ -964,13 +915,7 @@ function Booking({ job }: { job: Job }) {
               </span>
             ),
           },
-        ]}
-      />
-      <Kv
-        rows={[
-          { k: <K icon="lock">Quoted max</K>, v: <Usdg micro={o.maxBill} /> },
           { k: <K icon="shield">Bond</K>, v: job.bond ? <Usdg micro={job.bond} /> : <span className="dim">Not recorded</span> },
-          { k: <K icon="clock">Projected</K>, v: `Finish by T + ${minutesLabel(o.deliveryMin)}` },
         ]}
       />
     </div>
@@ -1015,12 +960,7 @@ function BidTable({ job }: { job: Job }) {
             return (
               <tr key={o.id} className={won ? "is-win" : undefined}>
                 <td className="ap-td-main">
-                  <span className="ap-cell-main">
-                    <Prov name={o.provider} className="jv-prov" />
-                    <span>
-                      Bid {o.seq} · {tPlus(o.arrivesAtSec)}
-                    </span>
-                  </span>
+                  <Prov name={o.provider} className="jv-prov" />
                 </td>
                 <td data-k="Region">{o.region}</td>
                 <td className="r" data-k="Max bill">
@@ -1045,7 +985,8 @@ function BidTable({ job }: { job: Job }) {
   );
 }
 
-type Ev = { key: string; at: string; title: string; body: ReactNode; tx?: string; state: "done" | "now" | "next" };
+/** `body` only for steps that are over: a step still ahead is said by its title and time. */
+type Ev = { key: string; at: string; title: string; body?: ReactNode; tx?: string; state: "done" | "now" | "next" };
 
 function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] }) {
   const t = now - job.createdAt;
@@ -1109,15 +1050,12 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
     });
   }
 
-  const bidsIn = job.offers.filter((o) => (o.arrivesAtSec * 1000) / SPEED <= t).length;
   const eligible = job.offers.filter((o) => o.verdict === "eligible").length;
   if (job.mode !== "now") evs.push({
     key: "close",
     at: closed ? when(job.createdAt + AUCTION_MS, now) : "Until T + 02:00",
     title: closed ? "Bids opened" : "Bidding",
-    body: closed
-      ? `${job.offers.length} bids, ${eligible} eligible.`
-      : `${bidsIn} sealed ${bidsIn === 1 ? "bid" : "bids"} so far.`,
+    body: closed ? `${job.offers.length} bids, ${eligible} eligible.` : undefined,
     state: closed ? "done" : "now",
   });
 
@@ -1131,9 +1069,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
         <>
           <Usdg micro={job.budget} /> refunded.
         </>
-      ) : (
-        "Full refund if none fits."
-      ),
+      ) : undefined,
       tx: gone ? refund?.tx : undefined,
       state: gone ? "done" : closed ? "now" : "next",
     });
@@ -1147,16 +1083,8 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
     body: closed ? (
       <>
         {m.winner.provider}, ceiling <Usdg micro={m.winner.maxBill} />.
-        {awardBack && (
-          <>
-            {" "}
-            <Usdg micro={awardBack.amount} /> back.
-          </>
-        )}
       </>
-    ) : (
-      "Lowest eligible max bill wins."
-    ),
+    ) : undefined,
     tx: awardBack?.tx,
     state: closed ? "done" : "next",
   });
@@ -1167,11 +1095,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
     key: "run",
     at: ran ? when(startAt(job), now) : "After award",
     title: "Running",
-    body: running
-      ? `${n(c.accepted)} of ${n(job.rows)} rows.`
-      : ran
-        ? `${n(c.okTotal)} accepted, ${c.failedTotal} failed.`
-        : `${LEASE_ROWS} rows per lease.`,
+    body: ran && !running ? `${n(c.okTotal)} accepted, ${c.failedTotal} failed.` : undefined,
     state: running ? "now" : ran ? "done" : "next",
   });
 
@@ -1219,9 +1143,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
       <>
         <Usdg micro={settleBack?.amount ?? job.refund} /> unused back.
       </>
-    ) : (
-      "Results and unused budget arrive."
-    ),
+    ) : undefined,
     tx: delivered ? (settleBack ?? refund)?.tx : undefined,
     state: delivered ? "done" : job.stop ? "now" : "next",
   });
@@ -1240,7 +1162,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
       ? `${job.challenge.reason}.`
       : job.phase === "final"
         ? `No challenge${job.closedEarly ? ", closed early (demo)" : ""}.`
-        : "24 hours to check results.",
+        : undefined,
     state: job.phase === "delivered" && !job.challenge ? "now" : job.phase === "delivered" || job.phase === "final" ? "done" : "next",
   });
 
@@ -1250,7 +1172,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
       key: "ruling",
       at: r ? when(r.at, now) : `By ${when(rulingDueAt(job), now)}`,
       title: r ? (r.kind === "timeout" ? "No ruling" : "Ruling") : "Review",
-      body: r ? r.reason : "2 of 3 reviewers. No ruling in 72 h: charge back.",
+      body: r?.reason,
       tx: r?.tx,
       state: r ? "done" : "now",
     });
@@ -1280,9 +1202,7 @@ function History({ job, now, ledger }: { job: Job; now: number; ledger: Entry[] 
         <>
           <Usdg micro={job.credit} /> provider, <Usdg micro={job.fee} /> fee.
         </>
-      ) : (
-        "Provider and fee paid from escrow."
-      ),
+      ) : undefined,
     tx: settled?.tx,
     state: job.phase === "final" ? "done" : "next",
   });
@@ -1303,7 +1223,7 @@ function HistoryList({ evs }: { evs: Ev[] }) {
                 {e.state === "done" ? ", done" : e.state === "now" ? ", in progress" : ", not yet"}
               </span>
             </p>
-            <p className="jv-hist-body">{e.body}</p>
+            {e.body && <p className="jv-hist-body">{e.body}</p>}
           </div>
           <div className="jv-hist-tx">
             {e.tx ? (
@@ -1535,32 +1455,14 @@ function IconBtn({ icon, label, onClick }: { icon: IconName; label: string; onCl
   );
 }
 
-function Results({
-  job,
-  now,
-  files,
-  onChallenge,
-  onReceipt,
-  onRetry,
-  retrying,
-}: {
-  job: Job;
-  now: number;
-  files: Files;
-  onChallenge: () => void;
-  onReceipt: () => void;
-  onRetry: () => void;
-  retrying: boolean;
-}) {
-  const [shown, setShown] = useState(12);
+function Results({ job, now, files, onReceipt }: { job: Job; now: number; files: Files; onReceipt: () => void }) {
+  const [shown, setShown] = useState(5);
   const [allFails, setAllFails] = useState(false);
-  const left = Math.max(0, challengeEndsAt(job) - now);
   const failedById = new Map(job.failedIds.map((f) => [f.id, f.reason]));
   const failCount = job.failedIds.length;
   const notRun = files.notRunIds.length;
   const errCount = failCount + notRun;
   const outIds = job.stop ? job.ids.slice(0, job.stop.row) : job.ids;
-  const m = money(job);
 
   const fileRows: { name: string; icon: IconName; what: ReactNode; act: ReactNode }[] = [
     {
@@ -1609,11 +1511,7 @@ function Results({
   ];
 
   type Line = { k: string; calc: ReactNode; v: string | bigint; strong?: boolean };
-  const above = m.split && m.above! > ZERO;
   const lines: Line[] = [{ k: "Hold", calc: job.mode === "now" ? "Quoted max, at funding" : "At funding", v: job.budget }];
-  if (m.ceiling !== null && job.mode !== "now")
-    lines.push({ k: "Ceiling", calc: `${m.winner?.provider} max bill, fee included`, v: m.ceiling });
-  if (above) lines.push({ k: "Above ceiling", calc: `${formatMicro(job.budget)} − ${formatMicro(m.ceiling!)}`, v: m.above! });
   for (const p of job.parts)
     lines.push({
       k: `Credit, ${p.provider}`,
@@ -1622,13 +1520,7 @@ function Results({
     });
   lines.push({ k: "Fee", calc: `${formatMicro(job.credit)} × 5%`, v: job.fee });
   lines.push({ k: "Charge", calc: `${formatMicro(job.credit)} + ${formatMicro(job.fee)}`, v: job.charge, strong: true });
-  if (above) lines.push({ k: "Under ceiling", calc: `${formatMicro(m.ceiling!)} − ${formatMicro(job.charge)}`, v: m.under! });
-  lines.push({
-    k: "Returned",
-    calc: above ? `${formatMicro(m.above!)} + ${formatMicro(m.under!)}` : `${formatMicro(job.budget)} − ${formatMicro(job.charge)}`,
-    v: job.refund,
-    strong: true,
-  });
+  lines.push({ k: "Returned", calc: `${formatMicro(job.budget)} − ${formatMicro(job.charge)}`, v: job.refund, strong: true });
   // Section 9: no ruling in 72 h refunds the held charge, so the bill shows what was proposed and the zero charge.
   if (job.ruling?.kind === "timeout") {
     lines.splice(1, lines.length - 1,
@@ -1676,7 +1568,7 @@ function Results({
         </div>
       </Section>
 
-      <Section id="rs-inv" title="Invoice" aside={<span>USDG</span>}>
+      <Section id="rs-inv" title="Invoice">
         <div className="ap-table-wrap">
           <table className="ap-table is-stack rs-inv">
             <thead>
@@ -1710,56 +1602,21 @@ function Results({
         )}
       </Section>
 
-      <Section
-        id="rs-ch"
-        title="Challenge window."
-        dim={
-          job.phase === "final"
-            ? job.ruling
-              ? "Reviewed."
-              : "Closed."
-            : job.challenge
-              ? `Ruling by ${when(rulingDueAt(job), now)}.`
-              : `${duration(left)} left.`
-        }
-      >
-        {job.phase === "final" && job.ruling && job.challenge ? (
+      {/* Without a challenge, the buttons at the top say it all; once the job is closed, History has the outcome. */}
+      {job.phase === "delivered" && job.challenge && (
+        <Section id="rs-ch" title="Under review">
           <div className="ap-stack">
-            <div className="ap-metas">
-              <span className={`chip ${job.ruling.kind === "kept" ? "chip-neutral" : "chip-success"}`}>
-                <span className="dot" aria-hidden="true" />
-                {job.ruling.kind === "timeout" ? "Refunded" : job.ruling.kind === "corrected" ? "Corrected" : "Bill stands"}
-              </span>
-              <span className="jv-k" title="Ruling transaction">
-                <Icon name="chain" size={14} />
-                <CopyText value={job.ruling.tx} display={short(job.ruling.tx, 6, 4)} label="ruling transaction" />
-              </span>
-            </div>
             <p className="ap-p">
-              <strong>{job.challenge.reason}.</strong> {job.ruling.reason}
+              <strong>{job.challenge.reason}</strong>
+              {job.challenge.rows ? (
+                <>
+                  , <span className="ap-id">{job.challenge.rows}</span>
+                </>
+              ) : (
+                ", whole job"
+              )}
+              . 2 of 3 reviewers decide.
             </p>
-          </div>
-        ) : job.phase === "final" ? (
-          <p className="ap-p">No challenge{job.closedEarly ? ", closed early (demo)" : ""}.</p>
-        ) : job.challenge ? (
-          <div className="ap-stack">
-            <div className="ap-alert is-warn">
-              <span className="chip chip-warning">
-                <span className="dot" aria-hidden="true" />
-                Under review
-              </span>
-              <p>
-                <strong>{job.challenge.reason}</strong>
-                {job.challenge.rows ? (
-                  <>
-                    , <span className="ap-id">{job.challenge.rows}</span>
-                  </>
-                ) : (
-                  ", whole job"
-                )}
-                . 2 of 3 reviewers decide.
-              </p>
-            </div>
             <div className="ap-actions">
               <button type="button" className="lp-btn rs-demo" onClick={() => ruleChallenge(job.id)}>
                 <Icon name="gavel" />
@@ -1771,48 +1628,24 @@ function Results({
               </button>
             </div>
           </div>
-        ) : (
-          <div className="ap-stack">
-            <div className="ap-metas">
-              <Meta icon="calendar" label="Ends">
-                Ends {when(challengeEndsAt(job), now)}
-              </Meta>
-              <Meta icon="lock" label="Held">
-                <Usdg micro={job.charge} /> held
-              </Meta>
-            </div>
-            <div className="ap-actions">
-              <button type="button" className="lp-btn" onClick={onChallenge}>
-                <Icon name="flag" />
-                Challenge
-              </button>
-              <button type="button" className="lp-btn rs-demo" onClick={() => endChallengeWindow(job.id)}>
-                End window (demo)
-              </button>
-            </div>
-          </div>
-        )}
-      </Section>
+        </Section>
+      )}
 
       {failCount > 0 && (
-        <Section id="rs-fail" title="Failed rows." dim="Not billed.">
+        <Section id="rs-fail" title="Failed rows" dim="Not billed">
           <div className="ap-table-wrap">
             <table className="ap-table is-stack rs-fails">
               <thead>
                 <tr>
                   <th scope="col">Row</th>
-                  <th scope="col">Code</th>
                   <th scope="col">Reason</th>
                 </tr>
               </thead>
               <tbody>
-                {(allFails ? job.failedIds : job.failedIds.slice(0, 6)).map((f) => (
+                {(allFails ? job.failedIds : job.failedIds.slice(0, 4)).map((f) => (
                   <tr key={f.id}>
                     <td className="ap-td-main">
                       <span className="ap-id">{f.id}</span>
-                    </td>
-                    <td data-k="Code">
-                      <span className="ap-id">{errorCode(f.reason)}</span>
                     </td>
                     <td data-k="Reason">{f.reason}</td>
                   </tr>
@@ -1820,18 +1653,14 @@ function Results({
               </tbody>
             </table>
           </div>
-          <div className="ap-actions rs-retry">
-            <button type="button" className="lp-btn" onClick={onRetry} disabled={retrying}>
-              <Icon name="retry" />
-              {retrying ? "Preparing" : `Retry ${failCount} as a new job`}
-            </button>
-            {failCount > 6 && (
+          {failCount > 4 && (
+            <div className="ap-actions rs-retry">
               <button type="button" className="lp-btn lp-btn-sm" onClick={() => setAllFails((v) => !v)} aria-expanded={allFails}>
                 <Icon name={allFails ? "chevronDown" : "chevronRight"} />
                 {allFails ? "Show fewer" : `Show all ${failCount}`}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </Section>
       )}
 

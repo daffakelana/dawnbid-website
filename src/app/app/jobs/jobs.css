@@ -100,11 +100,6 @@
 .jv-k .ap-ic,
 .jv-note .ap-ic,
 .jv-state > .ap-ic,
-.jv-money-tx > .ap-ic {
-  flex: none;
-  color: var(--text-3);
-}
-
 .jv-note {
   display: flex;
   align-items: flex-start;
@@ -229,15 +224,6 @@
   margin-top: 12px;
 }
 
-.jv-money-tx {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
 /* ---------- Job page: tabs and panel ---------- */
 
 .jv-tabs {
@@ -337,13 +323,6 @@
 .jv-log-t {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-
-.jv-ink-foot {
-  margin-top: 12px;
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 20px;
 }
 
 /* ---------- Bids ---------- */
@@ -588,6 +567,41 @@
 
   .jv-ink .ap-ink-body {
     padding: 16px;
+  }
+
+  /* Results tables: the values explain themselves, so the stacked rows drop
+     the labels that would repeat on every row. */
+  .ap-table.is-stack.rs-files tr,
+  .ap-table.is-stack.rs-inv tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 16px;
+  }
+
+  .ap-table.is-stack.rs-files td::before,
+  .ap-table.is-stack.rs-inv td::before,
+  .ap-table.is-stack.rs-fails td::before {
+    content: none;
+  }
+
+  .ap-table.is-stack.rs-files td,
+  .ap-table.is-stack.rs-inv td,
+  .ap-table.is-stack.rs-fails td {
+    padding: 2px 0;
+    text-align: left;
+  }
+
+  .ap-table.is-stack.rs-files td.ap-td-act {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .ap-table.is-stack.rs-inv td.r {
+    grid-area: 1 / 2;
+  }
+
+  .ap-table.is-stack.rs-inv td.rs-calc {
+    grid-column: 1 / -1;
   }
 
   .jv-clock-v {

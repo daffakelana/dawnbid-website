@@ -243,39 +243,33 @@
   background: var(--amber);
 }
 
-.pd-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-2);
-  font-size: 13px;
+.pd-narrow {
+  max-width: 560px;
 }
 
-.pd-legend li {
+/* The amounts under the bar are its legend. */
+.pd-key {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.pd-legend i {
+.pd-key i {
   width: 10px;
   height: 10px;
   border-radius: 3px;
   flex: none;
 }
 
-.pd-legend .is-free {
+.pd-key .is-free {
   background: var(--text);
 }
 
-.pd-legend .is-locked {
+.pd-key .is-locked {
   background: var(--text-3);
 }
 
-.pd-legend .is-pending {
+.pd-key .is-pending {
   background: var(--amber);
 }
 

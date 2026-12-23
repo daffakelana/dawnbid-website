@@ -73,9 +73,9 @@ const BRAND: Token[] = [
   { name: "--brand", use: "Links, the section tick, the winning bid", on: "--bg" },
   { name: "--brand-btn", use: "The one primary button in a view" },
   { name: "--on-brand", use: "Text on the primary button", on: "--brand-btn" },
-  { name: "--logo-shade", use: "Logo, dark face. Nothing else" },
-  { name: "--logo-mark", use: "Logo, middle face. Nothing else" },
-  { name: "--logo-light", use: "Logo, light face. Nothing else" },
+  { name: "--logo-shade", use: "Logo, dark face" },
+  { name: "--logo-mark", use: "Logo, middle face" },
+  { name: "--logo-light", use: "Logo, light face" },
   { name: "--brand-soft", use: "Behind a chosen row or a brand chip" },
 ];
 
@@ -126,41 +126,35 @@ const FAMILIES = [
 ];
 
 // X headers, 1500 × 500. Light by day, dark by night.
-const BANNERS: { theme: Theme; file: string; title: string; alt: string }[] = [
+const BANNERS: { theme: Theme; file: string; alt: string }[] = [
   {
     theme: "light",
     file: "light-one-upload",
-    title: "10,000 AI requests. One upload.",
     alt: "Light banner: “10,000 AI requests. One upload.” A twisted stack of request files topped by a green file. Use your existing OpenAI Batch file.",
   },
   {
     theme: "light",
     file: "light-idle-gpus",
-    title: "Got idle GPUs?",
     alt: "Light banner: “Got idle GPUs? Bid on AI batches and get paid in USDG.” A silver and green graphics card with a green cable.",
   },
   {
     theme: "light",
     file: "light-budget",
-    title: "Your budget isn’t your bill.",
     alt: "Light banner: “Your budget isn’t your bill. Pay for your AI batch. Keep the rest.” Green coins falling beside an open vault full of coins.",
   },
   {
     theme: "dark",
     file: "dark-lowest-bid",
-    title: "Why did the lowest GPU bid lose?",
     alt: "Dark banner: “Why did the lowest GPU bid lose? Because your deadline matters.” Two race cars at a finish line: the grey one at 1.260 USDG arrives too late, the green one at 1.575 USDG wins.",
   },
   {
     theme: "dark",
     file: "dark-compete",
-    title: "Set your budget. Make GPUs compete.",
     alt: "Dark banner: “Set your budget. Make GPUs compete. Get the lowest bid that meets your deadline.” Three stacked GPU chips with bids: 1.890 higher, 1.575 winner in green, 1.260 too late.",
   },
   {
     theme: "dark",
     file: "dark-7am",
-    title: "Need 10,000 headlines classified by 7 AM?",
     alt: "Dark banner: “Need 10,000 headlines classified by 7 AM? Set your budget. The lowest on-time GPU bid wins.” A green flip clock at 07:00 on a pile of newspapers.",
   },
 ];
@@ -174,11 +168,10 @@ const DURATIONS = [
 function Sec({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="ds-sec" aria-labelledby={`${id}-title`}>
-      <header className="ds-sec-head">
-        <h2 id={`${id}-title`} className="lp-h2">
-          {title}
-        </h2>
-      </header>
+      {/* The open tab right above already shows this word. */}
+      <h2 id={`${id}-title`} className="sr-only">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -234,22 +227,9 @@ export default function DesignSystem() {
 
       <main id="main" className="lp ds">
         <section className="ds-open" aria-labelledby="ds-title">
-          <div className="ds-open-copy">
-            <h1 id="ds-title" className="lp-title">
-              Design system
-            </h1>
-            <div className="ds-open-side">
-              <p className="lp-context">{DESCRIPTION}</p>
-              <div className="ds-open-cta">
-                <a href="#logo" className="lp-btn lp-btn-primary">
-                  Get the logo
-                </a>
-                <Link href="/" className="lp-btn">
-                  Back to the site
-                </Link>
-              </div>
-            </div>
-          </div>
+          <h1 id="ds-title" className="lp-title">
+            Design system
+          </h1>
         </section>
 
         <DsTabs
@@ -262,7 +242,7 @@ export default function DesignSystem() {
                   <div className="ds-pairs ds-logos">
                     {LOGOS.flatMap((l) =>
                       THEMES.map((t) => (
-                        <Stage key={`${l.k}-${t}`} theme={t} label={`${l.k} · ${t}`} file={l.files[t]}>
+                        <Stage key={`${l.k}-${t}`} theme={t} label={l.k} file={l.files[t]}>
                           {l.art}
                         </Stage>
                       )),
@@ -293,7 +273,7 @@ export default function DesignSystem() {
                           </div>
                         </div>
                         <figcaption className="ds-stage-bar">
-                          <span>{t === "light" ? "Light" : "Dark"}: ground, card, field, one green button</span>
+                          <span>{t === "light" ? "Light" : "Dark"}</span>
                         </figcaption>
                       </figure>
                     ))}
@@ -370,14 +350,13 @@ export default function DesignSystem() {
               panel: (
                 <Sec id="banners" title="Banners">
                   {THEMES.map((t) => (
-                    <Sub key={t} title={t === "light" ? "Light" : "Dark"} aside={<span className="ds-size mono">1500 × 500</span>}>
+                    <Sub key={t} title={t === "light" ? "Light" : "Dark"} aside={t === "light" && <span className="ds-size mono">1500 × 500</span>}>
                       <div className="ds-banners">
                         {BANNERS.filter((b) => b.theme === t).map((b) => (
                           <figure key={b.file} className="ds-stage">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img className="ds-banner" src={`/brand/banners/${b.file}.webp`} alt={b.alt} width={1500} height={500} loading="lazy" />
                             <figcaption className="ds-stage-bar">
-                              <span>{b.title}</span>
                               <Download file={`/brand/banners/${b.file}.png`} />
                             </figcaption>
                           </figure>
@@ -406,7 +385,6 @@ export default function DesignSystem() {
                         preload="none"
                       />
                       <figcaption className="ds-stage-bar">
-                        <span>App demo · music, voice and clicks</span>
                         <Download file="/brand/video/dawnbid-app-demo.mp4" />
                       </figcaption>
                     </figure>
@@ -448,14 +426,14 @@ export default function DesignSystem() {
                         <span className="lp-btn lp-btn-sm">Menu</span>
                       </div>
                       <p className="ds-cell-k">Buttons</p>
-                      <p className="ds-cell-d">38 px, radius 9. Green for the one main action.</p>
+                      <p className="ds-cell-d">Green for the one main action.</p>
                     </div>
                     <div className="ds-cell">
                       <div className="ds-cell-art">
                         <DeadlinePicker />
                       </div>
                       <p className="ds-cell-k">Segmented control</p>
-                      <p className="ds-cell-d">One choice from a few. Arrow keys move it.</p>
+                      <p className="ds-cell-d">One choice from a few.</p>
                     </div>
                     <div className="ds-cell">
                       <div className="ds-cell-art">
@@ -468,7 +446,7 @@ export default function DesignSystem() {
                         </div>
                       </div>
                       <p className="ds-cell-k">Field</p>
-                      <p className="ds-cell-d">Label on top, unit inside, green ring on focus.</p>
+                      <p className="ds-cell-d">Label on top, unit inside.</p>
                     </div>
                     <div className="ds-cell">
                       <div className="ds-cell-art">
@@ -479,7 +457,7 @@ export default function DesignSystem() {
                         <span className="chip chip-success">Refunded</span>
                       </div>
                       <p className="ds-cell-k">Chips</p>
-                      <p className="ds-cell-d">A dot and a word. Never colour alone.</p>
+                      <p className="ds-cell-d">Never colour alone.</p>
                     </div>
                     <div className="ds-cell">
                       <div className="ds-cell-art ds-cell-head">
@@ -489,7 +467,7 @@ export default function DesignSystem() {
                         </p>
                       </div>
                       <p className="ds-cell-k">Section opener</p>
-                      <p className="ds-cell-d">Green tick on the rail, heading in two tones.</p>
+                      <p className="ds-cell-d">Green tick, two tones.</p>
                     </div>
                     <div className="ds-cell">
                       <div className="ds-cell-art">
@@ -498,7 +476,7 @@ export default function DesignSystem() {
                         </a>
                       </div>
                       <p className="ds-cell-k">Quiet link</p>
-                      <p className="ds-cell-d">Green text and a chevron. For &ldquo;more&rdquo;, not for actions.</p>
+                      <p className="ds-cell-d">For more, not for actions.</p>
                     </div>
                   </div>
                 </Sec>
@@ -511,16 +489,10 @@ export default function DesignSystem() {
       <footer className="lp-foot">
         <div className="lp-foot-brand">
           <Lockup size={22} />
-          <p>Prototype built from the whitepaper v1.0. The logo is not final.</p>
+          <p>Prototype. The logo is not final.</p>
         </div>
         <nav aria-label="Footer" className="lp-foot-links">
           <Link href="/">Home</Link>
-          <Link href="/#auction">The auction</Link>
-          <Link href="/#faq">FAQ</Link>
-          <Link href="/app">Open the app</Link>
-          <Link href="/design-system" aria-current="page">
-            Design system
-          </Link>
         </nav>
       </footer>
     </>

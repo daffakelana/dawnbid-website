@@ -7,7 +7,6 @@ import { MODELS } from "@/lib/models";
 import {
   addDemoUsdg,
   addPolicy,
-  CHAIN_NAME,
   formatMicro,
   hex,
   inChallenge,
@@ -51,9 +50,6 @@ const KIND_ICON: Record<LedgerKind, IconName> = {
 
 const HISTORY_ROWS = 8;
 
-/** Ledger kinds that change the available balance. Charges come out of a hold instead. */
-const MOVES_BALANCE: LedgerKind[] = ["hold", "refund", "demo-deposit", "withdraw"];
-
 const FILTERS: { id: "all" | LedgerKind; label: string }[] = [
   { id: "all", label: "All" },
   { id: "hold", label: "Holds" },
@@ -84,14 +80,10 @@ export function WalletPage() {
           <Still name="coins-fund" className="wl-signin-art" />
           <div className="wl-signin-copy">
             <h2 className="ap-h2">Balances, holds and refunds.</h2>
-            <p className="ap-p">Sign a message to read them on {CHAIN_NAME}. Signing in can&apos;t spend.</p>
             <div className="ap-actions">
               <button type="button" className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setSigning(true)}>
                 Sign in with Ethereum
               </button>
-              <Link href="/app" className="lp-btn lp-btn-lg">
-                Browse the market
-              </Link>
             </div>
           </div>
         </div>
@@ -106,29 +98,11 @@ export function WalletPage() {
   const total = avail + holds + review;
   const share = (n: bigint) => (total > BigInt(0) ? Number((n * BigInt(10000)) / total) / 100 : 0);
   const entries = s.ledger.filter((e) => filter === "all" || e.kind === filter);
-  // Net counts only what moved the available balance. A charge is paid out of a hold
-  // that already left the balance, so counting it again would double it.
-  const net = entries.reduce((acc, e) => (MOVES_BALANCE.includes(e.kind) ? acc + BigInt(e.amount) : acc), BigInt(0));
-  const charged = entries.reduce((acc, e) => (e.kind === "charge" ? acc - BigInt(e.amount) : acc), BigInt(0));
-  const gasOut = entries.reduce((acc, e) => acc + (e.kind === "gas" || e.kind === "policy" ? e.eth ?? 0 : 0), 0);
 
   return (
     <div className="ap-page">
       <PageHead
         title="Wallet"
-        context={
-          <span className="ap-metas">
-            <Meta icon="wallet" label="Address">
-              <span className="ap-id">{short(s.session.address, 10, 6)}</span>
-            </Meta>
-            <Meta icon="chain" label="Network">
-              {CHAIN_NAME}
-            </Meta>
-            <Meta icon="clock" label="Session ends">
-              {new Date(s.session.expiresAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
-            </Meta>
-          </span>
-        }
         actions={
           <>
             <button type="button" className="lp-btn" onClick={() => addDemoUsdg()}>
@@ -146,7 +120,7 @@ export function WalletPage() {
       <section className="wl-money" aria-labelledby="wl-total">
         <div className="wl-total">
           <p id="wl-total" className="ap-label">
-            Total USDG
+            Total
           </p>
           <p className="wl-total-v num">
             {formatMicro(total)}
@@ -176,9 +150,6 @@ export function WalletPage() {
             <dd>
               <Usdg micro={holds} />
             </dd>
-            <dd className="ap-note">
-              <Meta icon="lock">Pilot limit 1,000</Meta>
-            </dd>
           </div>
           <div>
             <dt>
@@ -188,12 +159,7 @@ export function WalletPage() {
             <dd>
               <Usdg micro={review} />
             </dd>
-            <dd className="ap-note">
-              <Meta icon="flag">24 h to challenge</Meta>
-            </dd>
           </div>
-        </dl>
-        <dl className="wl-side">
           <div>
             <dt>
               <Icon name="gas" size={14} />
@@ -203,19 +169,7 @@ export function WalletPage() {
               {s.eth.toFixed(6)}
               <span className="unit">ETH</span>
             </dd>
-            <dd className={s.eth < 0.0005 ? "wl-low" : "ap-note"}>{s.eth < 0.0005 ? "Low. Top up ETH to sign." : "For signatures only."}</dd>
-          </div>
-          <div>
-            <dt>
-              <Icon name="shield" size={14} />
-              Payouts and bond
-            </dt>
-            <dd className="num">
-              0.000000<span className="unit">USDG</span>
-            </dd>
-            <dd className="ap-note">
-              GPU wallets only. <Link href="/app/provider/bond">Bond</Link>
-            </dd>
+            {s.eth < 0.0005 && <dd className="wl-low">Low. Top up ETH to sign.</dd>}
           </div>
         </dl>
       </section>
@@ -224,13 +178,15 @@ export function WalletPage() {
         id="wl-hist"
         title="History"
         aside={
-          <div className="seg" role="radiogroup" aria-label="Show history of kind">
-            {FILTERS.map((f) => (
-              <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+          s.ledger.length > 0 && (
+            <div className="seg" role="radiogroup" aria-label="Show history of kind">
+              {FILTERS.map((f) => (
+                <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} onClick={() => setFilter(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )
         }
       >
         {entries.length === 0 ? (
@@ -247,9 +203,7 @@ export function WalletPage() {
                 </Link>
               )
             }
-          >
-            {s.ledger.length ? "None of this kind." : "Fund a job to see holds and refunds here."}
-          </Empty>
+          />
         ) : (
           <>
             <div className="ap-table-wrap">
@@ -272,27 +226,13 @@ export function WalletPage() {
                 </tbody>
               </table>
             </div>
-            <p className="wl-sum">
-              <span className="wl-sum-l">
-                {entries.length} {entries.length === 1 ? "entry" : "entries"}
-                {entries.length > HISTORY_ROWS && (
-                  <button type="button" className="ap-link" aria-expanded={all} onClick={() => setAll((v) => !v)}>
-                    {all ? "Show fewer" : `Show all ${entries.length}`}
-                  </button>
-                )}
-              </span>
-              <span className="num">
-                {filter === "charge" ? (
-                  <>Charged {formatMicro(charged)} USDG from holds</>
-                ) : (
-                  <>
-                    Net {net > BigInt(0) ? "+" : ""}
-                    {formatMicro(net)} USDG
-                  </>
-                )}
-                {gasOut > 0 && <>, gas -{gasOut.toFixed(6)} ETH</>}
-              </span>
-            </p>
+            {entries.length > HISTORY_ROWS && (
+              <p className="wl-sum">
+                <button type="button" className="ap-link" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+                  {all ? "Show fewer" : `Show all ${entries.length}`}
+                </button>
+              </p>
+            )}
           </>
         )}
       </Section>
@@ -301,10 +241,12 @@ export function WalletPage() {
         id="wl-pol"
         title="Agent policies"
         aside={
-          <button type="button" className="lp-btn lp-btn-sm" onClick={() => setPolicyOpen(true)}>
-            <Icon name="plus" />
-            New policy
-          </button>
+          s.policies.length > 0 && (
+            <button type="button" className="lp-btn lp-btn-sm" onClick={() => setPolicyOpen(true)}>
+              <Icon name="plus" />
+              New policy
+            </button>
+          )
         }
       >
         {s.policies.length === 0 ? (
@@ -315,9 +257,7 @@ export function WalletPage() {
                 Create a policy
               </button>
             }
-          >
-            Until then, every payment needs your signature.
-          </Empty>
+          />
         ) : (
           <ul className="wl-pols">
             {s.policies.map((p) => (
@@ -383,15 +323,9 @@ function HistoryRow({ e }: { e: Entry }) {
       </td>
       <td data-k="Transaction">
         {e.tx ? (
-          <span className="wl-tx">
-            <CopyText value={e.tx} display={short(e.tx, 8, 4)} label="transaction hash" />
-            <span className="chip chip-success">
-              <span className="dot" aria-hidden="true" />
-              Confirmed
-            </span>
-          </span>
+          <CopyText value={e.tx} display={short(e.tx, 8, 4)} label="transaction hash" />
         ) : (
-          <span className="ap-note">{n > BigInt(0) ? "Off the bill" : "From the hold"}</span>
+          <span className="ap-note">None</span>
         )}
       </td>
       <td data-k="Amount" className={`r wl-amt${n > BigInt(0) ? " is-in" : ""}${e.kind === "charge" ? " is-from-hold" : ""}`}>
@@ -415,7 +349,7 @@ function PolicyRow({ p }: { p: Policy }) {
   const expired = Date.now() > p.expiresAt;
   const live = !p.revoked && !expired;
   const cap = BigInt(policyCap(p));
-  const models = p.models.length === MODELS.length ? "Any model" : p.models.map((m) => MODELS.find((x) => x.id === m)?.name ?? m).join(", ");
+  const models = p.models.length === MODELS.length ? null : p.models.map((m) => MODELS.find((x) => x.id === m)?.name ?? m).join(", ");
   const until = new Date(p.expiresAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return (
     <li className={`wl-pol${live ? "" : " is-off"}`}>
@@ -428,22 +362,26 @@ function PolicyRow({ p }: { p: Policy }) {
           </span>
         </div>
         <p className="wl-pol-terms">
-          <Usdg micro={p.perJob} /> a job, <Usdg micro={cap} /> total
+          Up to <Usdg micro={p.perJob} /> a job
         </p>
         <span className="ap-metas">
-          <Meta icon="cpu" label="Models">
-            {models}
-          </Meta>
+          {models && (
+            <Meta icon="cpu" label="Models">
+              {models}
+            </Meta>
+          )}
           {p.maxWindowH && (
             <Meta icon="clock" label="Longest window">
               {p.maxWindowH} h
             </Meta>
           )}
-          <Meta icon="globe" label="Regions">
-            {p.regions?.length ? p.regions.join(", ") : "Any"}
-          </Meta>
+          {!!p.regions?.length && (
+            <Meta icon="globe" label="Regions">
+              {p.regions.join(", ")}
+            </Meta>
+          )}
           <Meta icon="calendar" label="Ends">
-            {until}
+            Ends {until}
           </Meta>
         </span>
       </div>
@@ -468,17 +406,10 @@ function PolicyRow({ p }: { p: Policy }) {
           <Kv
             rows={[
               ...(p.revokedAt ? [{ k: dateTime(p.revokedAt), v: "Revoked. Funded jobs keep running." }] : []),
+              ...(p.sessionKey ? [{ k: "Session key", v: <span className="ap-id">{short(p.sessionKey, 8, 6)}</span> }] : []),
               { k: dateTime(p.createdAt), v: <>Signed{p.tx && <> · <CopyText value={p.tx} display={short(p.tx, 8, 4)} label="signing transaction" /></>}</> },
             ]}
           />
-          <p className="ap-metas">
-            <span className="ap-note">No bookings yet.</span>
-            {p.sessionKey && (
-              <Meta icon="key" label="Session key">
-                <span className="ap-id">{short(p.sessionKey, 8, 6)}</span>
-              </Meta>
-            )}
-          </p>
         </div>
       )}
     </li>
@@ -537,7 +468,7 @@ function PolicyForm({ onDone }: { onDone: () => void }) {
     onDone();
   }
 
-  const input = (key: string, label: string, value: string, set: (v: string) => void, opts: { mode?: "decimal" | "numeric"; unit?: string; placeholder?: string; help?: string } = {}) => (
+  const input = (key: string, label: string, value: string, set: (v: string) => void, opts: { mode?: "decimal" | "numeric"; unit?: string; placeholder?: string } = {}) => (
     <div className="field">
       <label className="field-label" htmlFor={`${id}-${key}`}>
         {label}
@@ -550,21 +481,15 @@ function PolicyForm({ onDone }: { onDone: () => void }) {
           inputMode={opts.mode}
           placeholder={opts.placeholder}
           aria-invalid={!!errors[key]}
-          aria-describedby={errors[key] ? `${id}-${key}-e` : opts.help ? `${id}-${key}-h` : undefined}
+          aria-describedby={errors[key] ? `${id}-${key}-e` : undefined}
           onChange={(e) => set(e.target.value)}
         />
         {opts.unit && <span className="unit">{opts.unit}</span>}
       </div>
-      {errors[key] ? (
+      {errors[key] && (
         <span id={`${id}-${key}-e`} className="field-error">
           {errors[key]}
         </span>
-      ) : (
-        opts.help && (
-          <span id={`${id}-${key}-h`} className="help">
-            {opts.help}
-          </span>
-        )
       )}
     </div>
   );
@@ -586,7 +511,6 @@ function PolicyForm({ onDone }: { onDone: () => void }) {
             { k: "Longest window", v: `${maxWindow} h` },
             { k: "Can stop its jobs", v: canStop ? "Yes" : "No" },
             { k: "Ends", v: new Date(Date.now() + d * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) },
-            { k: "Terms digest", v: <span className="ap-id">{short(digest, 10, 8)}</span> },
           ]}
         />
         <p className="ap-note wl-formula">
@@ -616,12 +540,8 @@ function PolicyForm({ onDone }: { onDone: () => void }) {
     >
       {input("agent", "Agent name", agent, setAgent, { placeholder: "nightly-evals" })}
       <div className="wl-form-two">
-        {input("perJob", "Per job cap", perJob, setPerJob, { mode: "decimal", unit: "USDG", help: "Max ceiling per job." })}
-        {input("lifetime", "Lifetime cap", lifetime, setLifetime, {
-          mode: "decimal",
-          unit: "USDG",
-          help: pj && lt && lt >= pj ? `About ${(lt / pj).toString()} jobs.` : "Most it can ever spend.",
-        })}
+        {input("perJob", "Per job cap", perJob, setPerJob, { mode: "decimal", unit: "USDG" })}
+        {input("lifetime", "Lifetime cap", lifetime, setLifetime, { mode: "decimal", unit: "USDG" })}
         {input("concurrent", "Jobs at once", concurrent, setConcurrent, { mode: "numeric" })}
         {input("days", "Valid for", days, setDays, { mode: "numeric", unit: "days" })}
       </div>

@@ -11,13 +11,12 @@ import {
   formatMicro,
   parseMicro,
   REGIONS,
-  short,
   updateDraft,
   useAppState,
   type Draft,
   type Region,
 } from "@/lib/store";
-import { CopyText, Facts, FlowSteps, Icon, Kv, Loading, PageHead, Still, Usdg, type IconName } from "./ui";
+import { FlowSteps, Icon, Kv, Loading, PageHead, Still, Usdg, type IconName } from "./ui";
 
 function kib(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -226,7 +225,6 @@ export function NewBatch() {
                   <Kv
                     className="nb-kv2"
                     rows={[
-                      { k: <K icon="cpu">Revision</K>, v: <span className="ap-id">{model.revision}</span> },
                       {
                         k: <K icon="coins">Per 1M, {d.windowH} h</K>,
                         v: (
@@ -235,18 +233,7 @@ export function NewBatch() {
                           </span>
                         ),
                       },
-                      { k: <K icon="rows">Context</K>, v: <span className="num">{n(model.context)} tokens</span> },
-                      { k: <K icon="globe">Regions</K>, v: model.regions.join(", ") },
                       { k: <K icon="server">Providers</K>, v: <span className="num">{model.providersReady} ready</span> },
-                      {
-                        k: <K icon="calendar">On time, 30 d</K>,
-                        v: (
-                          <span className="num">
-                            {model.onTime30d}% of {n(model.tasks30d)}
-                            {model.tasks30d < 10 && <span className="dim">, limited history</span>}
-                          </span>
-                        ),
-                      },
                     ]}
                   />
                 )}
@@ -286,30 +273,18 @@ export function NewBatch() {
                     <Icon name="lock" />
                     Max budget
                   </label>
-                  <div className="nb-money">
-                    <div className="ap-input-unit nb-money-in">
-                      <input
-                        id={budgetId}
-                        className="input"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        value={d.budget}
-                        aria-invalid={budgetBad}
-                        aria-describedby={`${budgetId}-h`}
-                        onChange={(e) => updateDraft({ budget: e.target.value })}
-                      />
-                      <span className="unit">USDG</span>
-                    </div>
-                    <div className="nb-money-side">
-                      <span className="ap-label">Estimate, {d.windowH} h</span>
-                      {estimate !== null ? (
-                        <span className="nb-money-est">
-                          Up to <Usdg micro={estimate} />
-                        </span>
-                      ) : (
-                        <span className="nb-money-est is-none">Needs a file</span>
-                      )}
-                    </div>
+                  <div className="ap-input-unit nb-money-in">
+                    <input
+                      id={budgetId}
+                      className="input"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={d.budget}
+                      aria-invalid={budgetBad}
+                      aria-describedby={`${budgetId}-h`}
+                      onChange={(e) => updateDraft({ budget: e.target.value })}
+                    />
+                    <span className="unit">USDG</span>
                   </div>
                   <span id={`${budgetId}-h`} className="help">
                     Pilot max 25 USDG a job.
@@ -369,7 +344,7 @@ export function NewBatch() {
                   />
                   <span>
                     <span className="nb-switch-title">Allow a replacement provider</span>
-                    <span className="help">If the winner stalls, another provider finishes at the same rate or lower. It can read those rows.</span>
+                    <span className="help">Steps in if the winner stalls, at the same rate or lower. It can read the rows it runs.</span>
                   </span>
                 </label>
               </div>
@@ -378,17 +353,11 @@ export function NewBatch() {
 
           <aside className="ap-side" aria-labelledby="nb-sum">
             <div className="ap-box nb-sum">
-              <div className="ap-box-head">
-                <h2 id="nb-sum" className="ap-h3">
-                  Your batch
-                </h2>
-                <span className="ap-note">Autosaved</span>
-              </div>
+              <h2 id="nb-sum" className="ap-h3">
+                Your batch
+              </h2>
               <Kv
                 rows={[
-                  { k: <K icon="rows">Rows</K>, v: d.batch ? <span className="num">{n(d.batch.rows)}</span> : <span className="dim">None</span> },
-                  { k: <K icon="cpu">Model</K>, v: model?.name ?? d.model },
-                  { k: <K icon="clock">Window</K>, v: <span className="num">{d.windowH} h</span> },
                   { k: <K icon="coins">Estimate</K>, v: estimate !== null ? <Usdg micro={estimate} /> : <span className="dim">Needs a file</span> },
                   {
                     k: <K icon="lock">Budget</K>,
@@ -453,7 +422,7 @@ function Pick({
         <Still name="batch-file" className="nb-drop-art" />
         <div className="nb-drop-copy">
           <p className="nb-drop-title">Drop a .jsonl file</p>
-          <p className="ap-note num">50 MiB · {n(MAX_ROWS)} rows · 256 KiB a line</p>
+          <p className="ap-note num">Up to {n(MAX_ROWS)} rows, 50 MiB</p>
         </div>
         <button type="button" className="lp-btn" onClick={() => fileRef.current?.click()}>
           <Icon name="upload" />
@@ -474,10 +443,7 @@ function Pick({
         <li>
           <span className="nb-k">
             <Icon name="file" />
-            <span>
-              <span className="nb-alt-title">Example file</span>
-              <span className="ap-note num">{n(10000)} support tickets</span>
-            </span>
+            <span className="nb-alt-title">{n(10000)} support tickets</span>
           </span>
           <button type="button" className="lp-btn lp-btn-sm" onClick={onExample} disabled={!!busy}>
             Use example
@@ -486,10 +452,7 @@ function Pick({
         <li>
           <span className="nb-k">
             <Icon name="edit" />
-            <span>
-              <span className="nb-alt-title">One request</span>
-              <span className="ap-note">No file needed</span>
-            </span>
+            <span className="nb-alt-title">One request</span>
           </span>
           <button type="button" className="lp-btn lp-btn-sm" onClick={onEditor}>
             Write one
@@ -511,7 +474,6 @@ function BatchSummary() {
   const d = s.draft;
   const b = d.batch!;
   const model = getModel(d.model);
-  const ctxPct = model ? Math.min(100, (b.largestRow / model.context) * 100) : 0;
   const mIssues = modelIssues(b, model);
   const total = b.issueCount + mIssues.length;
 
@@ -522,10 +484,9 @@ function BatchSummary() {
         <div className="nb-file-text">
           <span className="nb-file-name">{b.fileName}</span>
           <span className="ap-note num">
+            {b.rows > 0 && `${rowWord(b.rows)}, `}
             {kib(b.bytes)}
-            {d.source === "example" && " · example"}
           </span>
-          {b.digest && <CopyText value={b.digest} display={`sha256 ${short(b.digest, 8, 6)}`} label="file digest" />}
         </div>
         {total === 0 ? (
           <span className="nb-state is-ok">
@@ -573,45 +534,9 @@ function BatchSummary() {
         </div>
       )}
 
-      {b.rows > 0 && (
-        <>
-          <Facts
-            className="nb-facts"
-            items={[
-              { k: "Rows", v: n(b.rows) },
-              { k: "Input tokens, est.", v: n(b.inputTokens) },
-              { k: "Max output", v: n(b.maxOutputTokens) },
-            ]}
-          />
-          <div className="nb-ctx">
-            <div className="nb-ctx-top">
-              <span className="ap-label">Largest row vs context</span>
-              <span className="num nb-ctx-v">
-                {n(b.largestRow)} <span className="dim">/ {model ? n(model.context) : "?"}</span>
-              </span>
-            </div>
-            <div
-              className={`ap-meter${ctxPct >= 100 ? " is-over" : " is-brand"}`}
-              role="meter"
-              aria-label="Largest row against the model context"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(ctxPct)}
-            >
-              <span style={{ width: `${Math.max(2, ctxPct)}%` }} />
-            </div>
-          </div>
-        </>
-      )}
-
       {b.preview.length > 0 && (
         <div className="ap-ink nb-preview">
-          <div className="ap-ink-head">
-            <span>Sample rows</span>
-            <span className="num">
-              {b.preview.length} of {n(b.rows)}
-            </span>
-          </div>
+          <div className="ap-ink-head">Sample rows</div>
           <ol className="ap-ink-body nb-preview-list">
             {b.preview.map((p) => (
               <li key={p.id}>
@@ -620,7 +545,6 @@ function BatchSummary() {
                   {p.prompt}
                   {p.prompt.length >= 160 && "…"}
                 </span>
-                <span className="nb-pv-max">max_tokens {p.maxTokens}</span>
               </li>
             ))}
           </ol>

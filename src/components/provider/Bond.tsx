@@ -33,7 +33,6 @@ export function ProviderBond() {
     <>
       <PageHead
         title="Bond"
-        context="Each award locks 10% of its ceiling until it settles."
       />
       <ProviderNav />
       <ProviderGate what="your bond">
@@ -64,53 +63,31 @@ function Totals({ s, now }: { s: ProviderState; now: number }) {
   const free = bondFree(s, now);
   const locked = bondLocked(s, now);
   const pending = bondPending(s);
-  const count = lockedLeases(s, now).length;
   const total = s.bondTotal;
   const part = (v: number) => (total > 0 ? Math.max(0, v) / total : 0);
   return (
-    <Section id="pd-total" title="Where your bond is">
+    <Section id="pd-total" title="Balance">
       {total === 0 ? (
         <Empty art="coins-fund" title="No bond yet">
           Deposit USDG to start bidding.
         </Empty>
       ) : (
         <div className="ap-stack">
-          <div>
-            <p className="ap-label">Bond account</p>
-            <p className="ap-big">
-              <Usdg micro={usd(total)} />
-            </p>
-          </div>
+          <p className="ap-big">
+            <Usdg micro={usd(total)} />
+          </p>
           <div>
             <div className="pd-split" role="img" aria-label={`Free ${usdgText(free)}, locked ${usdgText(locked)}, held ${usdgText(pending)}`}>
               <span className="is-free" style={{ flexGrow: part(free) }} />
               <span className="is-locked" style={{ flexGrow: part(locked) }} />
               {pending > 0 && <span className="is-pending" style={{ flexGrow: part(pending) }} />}
             </div>
-            <ul className="pd-legend">
-              <li>
-                <i className="is-free" />
-                Free
-              </li>
-              <li>
-                <i className="is-locked" />
-                Locked
-              </li>
-              {pending > 0 && (
-                <li>
-                  <i className="is-pending" />
-                  Held
-                </li>
-              )}
-            </ul>
           </div>
           <Kv
-            total
             rows={[
-              { k: <Meta icon="unlock">Free</Meta>, v: <Usdg micro={usd(Math.max(0, free))} /> },
-              { k: <Meta icon="lock">{`Locked, ${count} ${count === 1 ? "award" : "awards"}`}</Meta>, v: <Usdg micro={usd(locked)} /> },
-              { k: <Meta icon="gavel">Held by cases</Meta>, v: <Usdg micro={usd(pending)} /> },
-              { k: "Total", v: <Usdg micro={usd(total)} /> },
+              { k: <Key part="free">Free</Key>, v: <Usdg micro={usd(Math.max(0, free))} /> },
+              { k: <Key part="locked">Locked</Key>, v: <Usdg micro={usd(locked)} /> },
+              ...(pending > 0 ? [{ k: <Key part="pending">Held by cases</Key>, v: <Usdg micro={usd(pending)} /> }] : []),
             ]}
           />
           <Note>Covers bids up to {usdgText(Math.max(0, free) * 10)} max bill.</Note>
@@ -120,19 +97,28 @@ function Totals({ s, now }: { s: ProviderState; now: number }) {
   );
 }
 
+/** The amounts double as the legend of the bar above them. */
+function Key({ part, children }: { part: "free" | "locked" | "pending"; children: string }) {
+  return (
+    <span className="pd-key">
+      <i className={`is-${part}`} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
 function Locked({ s, now }: { s: ProviderState; now: number }) {
   const list = lockedLeases(s, now).sort((a, b) => b.awardedAt - a.awardedAt);
   return (
     <Section id="pd-locked" title="Locked per award">
       {list.length === 0 ? (
-        <Empty title="Nothing locked">Bonds lock on a win.</Empty>
+        <Empty title="Nothing locked" />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
             <thead>
               <tr>
                 <th>Award</th>
-                <th className="r">Ceiling</th>
                 <th className="r">Bond</th>
                 <th>Releases</th>
               </tr>
@@ -150,9 +136,6 @@ function Locked({ s, now }: { s: ProviderState; now: number }) {
                           {modelName(l.modelId)} on {pool?.name ?? "a removed pool"}
                         </span>
                       </div>
-                    </td>
-                    <td data-k="Ceiling" className="r">
-                      <Usdg micro={usd(l.ceiling)} />
                     </td>
                     <td data-k="Bond" className="r">
                       <Usdg micro={usd(l.bond)} />
@@ -190,10 +173,9 @@ function Cases({ s, now }: { s: ProviderState; now: number }) {
         <h2 id="cases-h" className="ap-h2">
           Open cases
         </h2>
-        <div className="ap-sec-aside">72 h, 2 of 3 decide</div>
       </div>
       {s.disputes.length === 0 ? (
-        <Empty title="No open cases">Challenges show here.</Empty>
+        <Empty title="No open cases" />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -234,7 +216,6 @@ function Cases({ s, now }: { s: ProviderState; now: number }) {
                       <Meta icon="calendar" label="Decision due">
                         in {span(due - now)}
                       </Meta>
-                      <span className="pd-sub">{utcDay(due)}</span>
                     </td>
                     <td data-k="Held" className="r">
                       <Usdg micro={usd(l?.bond ?? 0)} />
@@ -253,8 +234,6 @@ function Cases({ s, now }: { s: ProviderState; now: number }) {
           </table>
         </div>
       )}
-      <div style={{ marginTop: 16 }}>
-      </div>
       <Dialog open={!!d} onClose={() => setOpen(null)} title="Add evidence">
         {d && <EvidenceForm d={d} onDone={() => setOpen(null)} />}
       </Dialog>
@@ -273,7 +252,7 @@ function EvidenceForm({ d, onDone }: { d: Dispute; onDone: () => void }) {
       <div className="ap-stack">
         <div className="ap-alert is-good" role="status">
           <div>
-            <strong>Evidence recorded.</strong> Only its digest is shared. The case clock did not restart.
+            <strong>Evidence recorded.</strong>
           </div>
         </div>
         <Kv rows={[{ k: "Evidence digest", v: <CopyText value={digest} display={short(digest, 10, 6)} label="evidence digest" /> }]} />
@@ -329,10 +308,12 @@ const MOVE_WORD: Record<Move["kind"], string> = { deposit: "Deposit", withdraw: 
 const MOVE_ICON = { deposit: "download", withdraw: "upload", payout: "coins" } as const;
 
 function Movements({ s }: { s: ProviderState }) {
+  // Payouts go to the wallet, not the bond: Overview lists them.
+  const moves = s.moves.filter((m) => m.kind !== "payout");
   return (
     <Section id="pd-moves" title="Movements">
-      {s.moves.length === 0 ? (
-        <Empty title="No movements yet">Deposits and payouts show here.</Empty>
+      {moves.length === 0 ? (
+        <Empty title="No movements yet" />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -345,7 +326,7 @@ function Movements({ s }: { s: ProviderState }) {
               </tr>
             </thead>
             <tbody>
-              {s.moves.map((m) => (
+              {moves.map((m) => (
                 <tr key={m.id}>
                   <td className="ap-td-main">{utcDay(m.at)}</td>
                   <td data-k="What">
@@ -446,17 +427,14 @@ function MoveForm({ s, now }: { s: ProviderState; now: number }) {
           </div>
           <span id={`${uid}-amt-h`} className={shapeErr || why ? "field-error" : "help"}>
             {shapeErr ?? why ?? (
-              <>
-                {mode === "deposit" ? "From your payout wallet. " : "Only free bond can leave. "}
-                <button
-                  type="button"
-                  className="ap-link"
-                  style={{ fontSize: 12.5 }}
-                  onClick={() => setAmount(((mode === "deposit" ? s.walletUsdg : Math.max(0, free)) / 1e6).toFixed(6))}
-                >
-                  Use max
-                </button>
-              </>
+              <button
+                type="button"
+                className="ap-link"
+                style={{ fontSize: 12.5 }}
+                onClick={() => setAmount(((mode === "deposit" ? s.walletUsdg : Math.max(0, free)) / 1e6).toFixed(6))}
+              >
+                Use max
+              </button>
             )}
           </span>
         </div>

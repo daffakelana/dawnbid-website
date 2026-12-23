@@ -56,7 +56,6 @@ export function DevelopersPage() {
     <>
       <PageHead
         title="Developers"
-        context="Example data."
         actions={
           ready ? (
             <button type="button" className="lp-btn lp-btn-primary" onClick={() => setCreating(true)}>
@@ -132,9 +131,7 @@ function Keys({ keys, now, onCreate }: { keys: ApiKey[]; now: number; onCreate: 
               Create API key
             </button>
           }
-        >
-          One key per service, with only the scopes it needs.
-        </Empty>
+        />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -280,7 +277,6 @@ function CreateKey({ onDone }: { onDone: () => void }) {
             </button>
           ))}
         </div>
-        <span className="help">{env === "test" ? "Test funds only." : "Real funds, once a wallet signs."}</span>
       </div>
       <fieldset className="ap-fieldset">
         <legend>Scopes</legend>
@@ -298,11 +294,7 @@ function CreateKey({ onDone }: { onDone: () => void }) {
             </label>
           ))}
         </div>
-        {tried && scopeErr ? (
-          <span className="field-error">{scopeErr}</span>
-        ) : (
-          <span className="help">Proposed names. The whitepaper defines only files.write.</span>
-        )}
+        {tried && scopeErr && <span className="field-error">{scopeErr}</span>}
       </fieldset>
       <div className="ap-actions is-end">
         <button type="button" className="lp-btn" onClick={onDone}>
@@ -392,8 +384,8 @@ const INVOICE = `curl "$DAWNBID_API_URL/v1/batches/job_71/invoice" \\
 
 function QuickStart() {
   return (
-    <Section id="dv-start" title="Quick start" className="dv-sec" aside="OpenAPI 3.1">
-      <div className="ap-cols">
+    <Section id="dv-start" title="Quick start" className="dv-sec">
+      <div className="ap-stack">
         <CodePanel
           label="Example requests"
           tabs={[
@@ -402,19 +394,9 @@ function QuickStart() {
             { id: "invoice", label: "Invoice", code: INVOICE },
           ]}
         />
-        <div className="ap-stack">
-          <Kv
-            rows={[
-              { k: "Base path", v: <span className="dv-path">/v1</span> },
-              { k: "Auth", v: "Bearer key" },
-              { k: "Money", v: <span className="dv-path">*_micro = micro-USDG</span> },
-              { k: "Retries", v: "Same Idempotency-Key" },
-            ]}
-          />
-          <Note>
-            <span className="ap-id">DAWNBID_API_URL</span> is your account&apos;s base address.
-          </Note>
-        </div>
+        <Note>
+          <span className="ap-id">DAWNBID_API_URL</span> is your account&apos;s base address. 1 USDG is 1,000,000 micro.
+        </Note>
       </div>
     </Section>
   );
@@ -452,7 +434,7 @@ const ENDPOINTS: { m: string; p: string; g: Group; what: string }[] = [
 const GROUPS: ("All" | Group)[] = ["All", "Buyers", "Suppliers", "Runner", "Account"];
 
 function Endpoints() {
-  const [g, setG] = useState<"All" | Group>("All");
+  const [g, setG] = useState<"All" | Group>("Buyers");
   const list = ENDPOINTS.filter((e) => g === "All" || e.g === g);
   return (
     <Section
@@ -474,7 +456,6 @@ function Endpoints() {
           <thead>
             <tr>
               <th>Endpoint</th>
-              <th>For</th>
               <th>Does</th>
             </tr>
           </thead>
@@ -484,7 +465,6 @@ function Endpoints() {
                 <td className="ap-td-main">
                   <span className="dv-method">{e.m}</span> <span className="dv-path">/v1{e.p}</span>
                 </td>
-                <td data-k="For">{e.g}</td>
                 <td data-k="Does" className="dv-muted">
                   {e.what}
                 </td>
@@ -508,15 +488,15 @@ const MCP_CONFIG = `{
   }
 }`;
 
-const TOOLS: { tool: string; group: string; needs: string }[] = [
-  { tool: "list_models", group: "Market read", needs: "Price and timing" },
-  { tool: "compare_quotes", group: "Market read", needs: "Price and timing" },
-  { tool: "upload_batch", group: "Submit", needs: "files.write" },
-  { tool: "create_batch", group: "Submit", needs: "Exact quote, idempotency key, fresh signature" },
-  { tool: "get_status", group: "Job read", needs: "Owner only" },
-  { tool: "get_invoice", group: "Job read", needs: "Owner only" },
-  { tool: "get_results", group: "Job read", needs: "Results permission" },
-  { tool: "stop_batch", group: "Stop", needs: "Jobs in the grant" },
+const TOOLS: { tool: string; group: string }[] = [
+  { tool: "list_models", group: "Market read" },
+  { tool: "compare_quotes", group: "Market read" },
+  { tool: "upload_batch", group: "Submit" },
+  { tool: "create_batch", group: "Submit, with a fresh signature" },
+  { tool: "get_status", group: "Job read" },
+  { tool: "get_invoice", group: "Job read" },
+  { tool: "get_results", group: "Job read" },
+  { tool: "stop_batch", group: "Stop" },
 ];
 
 function Agents() {
@@ -530,7 +510,6 @@ function Agents() {
                 <tr>
                   <th>Tool</th>
                   <th>Permission</th>
-                  <th>Needs</th>
                 </tr>
               </thead>
               <tbody>
@@ -542,9 +521,6 @@ function Agents() {
                     <td data-k="Permission" className="dv-nowrap">
                       {t.group}
                     </td>
-                    <td data-k="Needs" className="dv-muted">
-                      {t.needs}
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -553,14 +529,7 @@ function Agents() {
         </div>
         <div className="ap-stack">
           <CodePanel label="MCP client config" tabs={[{ id: "cfg", label: "Client config", code: MCP_CONFIG }]} />
-          <Kv
-            rows={[
-              { k: <Meta icon="plug">Transport</Meta>, v: "Streamable HTTP" },
-              { k: <Meta icon="key">Sign-in</Meta>, v: "OAuth, PKCE S256" },
-              { k: <Meta icon="clock">Tokens</Meta>, v: "Short-lived" },
-              { k: <Meta icon="wallet">Paying</Meta>, v: "Wallet signature" },
-            ]}
-          />
+          <Kv rows={[{ k: "Sign-in", v: "OAuth, PKCE S256" }]} />
           <Link className="ap-link dv-link" href="/app/wallet">
             Set agent limits in Wallet
             <Icon name="arrowUpRight" />
@@ -589,7 +558,7 @@ export function verify(rawBody, headers, secret) {
 }`;
 
 function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
-  const [open, setOpen] = useState<string | null>(hooks[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -625,9 +594,7 @@ function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
               Add endpoint
             </button>
           }
-        >
-          Hear about awards and settlements without polling.
-        </Empty>
+        />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -649,14 +616,7 @@ function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
                   <Fragment key={h.id}>
                     <tr>
                       <td className="ap-td-main">
-                        <div className="ap-cell-main">
-                          <span className="dv-hook-url">{h.url}</span>
-                          <span>
-                            <Meta icon="pulse" label="Events">
-                              {h.events.length} of {EVENTS.length}
-                            </Meta>
-                          </span>
-                        </div>
+                        <span className="dv-hook-url">{h.url}</span>
                       </td>
                       <td data-k="Status">
                         <span className={`dv-state${h.enabled ? "" : " is-quiet"}`}>{h.enabled ? "Active" : "Disabled"}</span>
@@ -673,12 +633,9 @@ function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
                       </td>
                       <td data-k="Next retry">
                         {retry?.nextRetryAt ? (
-                          <>
-                            <Meta icon="retry" label="Next retry">
-                              in {span(retry.nextRetryAt - now)}
-                            </Meta>
-                            <span className="dv-sub">Try {retry.attempt + 1}</span>
-                          </>
+                          <Meta icon="retry" label="Next retry">
+                            in {span(retry.nextRetryAt - now)}
+                          </Meta>
                         ) : (
                           <span className="dv-sub">None</span>
                         )}
@@ -715,15 +672,6 @@ function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
 
       <div className="ap-two" style={{ marginTop: 40 }}>
         <div className="ap-stack">
-          <h3 className="ap-h3">Verify each delivery</h3>
-          <Kv
-            rows={[
-              { k: "DawnBid-Timestamp", v: "Unix seconds" },
-              { k: "DawnBid-Signature", v: "Hex HMAC-SHA256" },
-              { k: "Signed", v: <span className="dv-path">timestamp.raw_body</span> },
-              { k: "Tolerance", v: "5 min" },
-            ]}
-          />
           <h3 className="ap-h3 dv-h3-icon">
             <Icon name="retry" />
             Retries
@@ -735,7 +683,7 @@ function Webhooks({ hooks, now }: { hooks: Hook[]; now: number }) {
             <li className="is-replay">Replay for 7 days</li>
           </ol>
         </div>
-        <CodePanel label="Verify a delivery" tabs={[{ id: "node", label: "Node.js", code: VERIFY }]} />
+        <CodePanel label="Verify a delivery" tabs={[{ id: "node", label: "Verify each delivery, Node.js", code: VERIFY }]} />
       </div>
 
       <Dialog open={creating} onClose={() => setCreating(false)} title="Add a webhook endpoint" wide>
@@ -779,12 +727,7 @@ function HookDetail({ h, now, onNote, onRemove }: { h: Hook; now: number; onNote
   return (
     <div className="dv-detail">
       <div className="ap-two">
-        <Kv
-          rows={[
-            { k: <Meta icon="key">Secret</Meta>, v: <Secret value={h.secret} label="signing secret" /> },
-            { k: <Meta icon="calendar">Created</Meta>, v: utcDay(h.createdAt) },
-          ]}
-        />
+        <Kv rows={[{ k: "Secret", v: <Secret value={h.secret} label="signing secret" /> }]} />
         <div className="ap-stack-sm">
           <Meta icon="pulse">Events</Meta>
           <span className="dv-scopes">
@@ -917,7 +860,7 @@ function CreateHook({ onDone }: { onDone: (h: Hook | null) => void }) {
           aria-invalid={tried && !!urlErr}
           placeholder="https://example.com/hooks/dawnbid"
         />
-        {tried && urlErr ? <span className="field-error">{urlErr}</span> : <span className="help">HTTPS only.</span>}
+        {tried && urlErr ? <span className="field-error">{urlErr}</span> : null}
       </div>
       <fieldset className="ap-fieldset">
         <legend>Events</legend>

@@ -12,7 +12,6 @@ import {
   AUCTION_MS,
   auctionById,
   clock,
-  creditFor,
   ISSUE_WORD,
   latestBid,
   modelPools,
@@ -38,13 +37,6 @@ export function ProviderAuctions() {
     <>
       <PageHead
         title="Auctions"
-        context="2-minute sealed bids. Other bids stay hidden."
-        actions={
-          <Link className="lp-btn" href="/app/provider/offers">
-            <Icon name="edit" />
-            Standing offers
-          </Link>
-        }
       />
       <ProviderNav />
       <ProviderGate what="auctions">
@@ -65,7 +57,7 @@ function Body() {
         <Closed s={s} now={now} />
       </div>
       <aside className="ap-side">
-        <Rules s={s} now={now} />
+        <Rules />
       </aside>
       <Dialog open={!!auction} onClose={() => setOpenId(null)} title={auction ? `Bid on ${auction.id}` : "Bid"} wide>
         {auction && <BidForm a={auction} s={s} now={now} />}
@@ -88,9 +80,11 @@ function Workload({ a }: { a: Auction }) {
       <Meta icon="file" label="Tokens">
         {tokens(a.inputTokens)} in, {tokens(a.maxOutput)} out
       </Meta>
-      <Meta icon="globe" label="Regions">
-        {a.regions ? a.regions.join(", ") : "Any"}
-      </Meta>
+      {a.regions && (
+        <Meta icon="globe" label="Regions">
+          {a.regions.join(", ")}
+        </Meta>
+      )}
       {!a.allowReplacement && (
         <Meta icon="lock" label="Replacement">
           No replacement
@@ -106,10 +100,7 @@ function MyBid({ s, a, now }: { s: ProviderState; a: Auction; now: number }) {
     return modelPools(s, a.modelId).length ? (
       <Word tone="quiet">Not bidding</Word>
     ) : (
-      <>
-        <Word tone="quiet">No pool</Word>
-        <span className="pd-sub">Model not served</span>
-      </>
+      <Word tone="quiet">No pool</Word>
     );
   }
   if (plan.source === "withdrawn") return <Word tone="quiet">Withdrawn</Word>;
@@ -128,7 +119,7 @@ function OpenList({ s, now, onBid }: { s: ProviderState; now: number; onBid: (id
   return (
     <Section id="pd-open" title="Open auctions" aside={<Meta icon="clock" label="Next opens in">{`Next in ${span(next)}`}</Meta>}>
       {list.length === 0 ? (
-        <Empty title="No auction is open">Next one in {span(next)}.</Empty>
+        <Empty title="No auction is open" />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -195,7 +186,7 @@ function Closed({ s, now }: { s: ProviderState; now: number }) {
   return (
     <Section id="pd-closed" title="Closed" dim="last 10 minutes">
       {list.length === 0 ? (
-        <Empty title="No results yet">Your auctions show here at close.</Empty>
+        <Empty title="No results yet" />
       ) : (
         <div className="ap-table-wrap">
           <table className="ap-table is-stack">
@@ -217,9 +208,7 @@ function Closed({ s, now }: { s: ProviderState; now: number }) {
                     <td className="ap-td-main">
                       <div className="ap-cell-main">
                         <span className="ap-id">{r.auctionId}</span>
-                        <span>
-                          {a ? modelName(a.modelId) : ""}, {utcTime(r.at)}
-                        </span>
+                        {a && <span>{modelName(a.modelId)}</span>}
                       </div>
                     </td>
                     <td data-k="Result">
@@ -231,9 +220,6 @@ function Closed({ s, now }: { s: ProviderState; now: number }) {
                     </td>
                     <td data-k="Winner" className="r">
                       {r.winning === null ? <span className="pd-sub">No award</span> : <Usdg micro={usd(r.winning)} />}
-                      <span className="pd-sub">
-                        {r.qualified} {r.qualified === 1 ? "bid" : "bids"} qualified
-                      </span>
                     </td>
                     <td data-k="Receipt">
                       {r.receipt ? <CopyText value={r.receipt} display={short(r.receipt, 8, 4)} label="inclusion receipt" /> : null}
@@ -249,45 +235,18 @@ function Closed({ s, now }: { s: ProviderState; now: number }) {
   );
 }
 
-function Rules({ s, now }: { s: ProviderState; now: number }) {
+function Rules() {
   return (
-    <div className="ap-stack">
-      <div className="ap-box ap-stack-sm">
-        <h3 className="ap-h3 pd-h-icon">
-          <Icon name="gavel" />
-          Who wins
-        </h3>
-        <ol className="pd-rank" aria-label="Ranking, then tie breaks">
-          <li>Lowest max bill</li>
-          <li>Earliest delivery</li>
-          <li>Earliest receipt</li>
-        </ol>
-      </div>
-      <div className="ap-stack-sm">
-        <h3 className="ap-h3">Your offers</h3>
-        {s.offers.length === 0 ? (
-          <p className="ap-note">
-            None. <Link className="ap-link" href="/app/provider/offers">Publish one</Link>
-          </p>
-        ) : (
-          <Kv
-            rows={s.offers.map((o) => {
-              const pool = poolOf(s, o.poolId);
-              const state = o.paused ? "paused" : o.expiresAt <= now ? "expired" : `ends in ${span(o.expiresAt - now)}`;
-              return {
-                k: pool ? `${pool.name}, ${modelName(pool.modelId)}` : "Removed pool",
-                v: (
-                  <span className="pd-num">
-                    {rateText(o.rateIn)} / {rateText(o.rateOut)}
-                    <span className="pd-sub">{state}</span>
-                  </span>
-                ),
-              };
-            })}
-          />
-        )}
-        <p className="ap-note">USDG per 1M tokens, in / out.</p>
-      </div>
+    <div className="ap-box ap-stack-sm">
+      <h3 className="ap-h3 pd-h-icon">
+        <Icon name="gavel" />
+        Who wins
+      </h3>
+      <ol className="pd-rank" aria-label="Ranking, then tie breaks">
+        <li>Lowest max bill</li>
+        <li>Earliest delivery</li>
+        <li>Earliest receipt</li>
+      </ol>
     </div>
   );
 }
@@ -438,13 +397,8 @@ ${limits(a)}`}
           </div>
           <Kv
             rows={[
-              { k: <Meta icon="coins">Full output</Meta>, v: <Usdg micro={usd(v.creditMax)} /> },
-              {
-                k: <Meta icon="coins">20% output</Meta>,
-                v: <Usdg micro={usd(creditFor(a.inputTokens, Math.round(a.maxOutput * 0.2), rates.rateIn, rates.rateOut))} />,
-              },
+              { k: <Meta icon="coins">Earn up to</Meta>, v: <Usdg micro={usd(v.creditMax)} /> },
               { k: <Meta icon="shield">Bond</Meta>, v: <Usdg micro={usd(v.bond)} /> },
-              { k: <Meta icon="unlock">Free bond</Meta>, v: <Usdg micro={usd(Math.max(0, v.free))} /> },
               { k: <Meta icon="clock">Delivery</Meta>, v: v.deliveryMin === null ? "No pool" : `${span(v.deliveryMin * 60_000)} of ${a.windowH} h` },
             ]}
           />
@@ -455,9 +409,7 @@ ${limits(a)}`}
               <Word tone="warn">Excluded at close</Word>
               <ul className="pd-verdict">
                 {v.issues.map((i) => (
-                  <li key={i.code}>
-                    {i.text} <code>{i.code}</code>
-                  </li>
+                  <li key={i.code}>{i.text}</li>
                 ))}
               </ul>
             </div>

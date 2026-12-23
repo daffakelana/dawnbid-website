@@ -157,7 +157,6 @@ export function WalletButton() {
         <div id="wallet-menu" className="ap-menu">
           <div className="ap-menu-head">
             <span className="ap-label">{CHAIN_NAME}</span>
-            <span className="ap-id">{short(s.session.address, 10, 6)}</span>
           </div>
           <Link href="/app/wallet" className="ap-menu-item" onClick={() => setMenu(false)}>
             <Icon name="wallet" size={14} />

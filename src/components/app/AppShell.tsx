@@ -60,13 +60,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <footer className="lp-foot">
           <div className="lp-foot-brand">
             <Lockup size={22} />
-            <p>Prototype from whitepaper v1.0. Example data, no real funds.</p>
+            <p>Prototype. Example data, no real funds.</p>
           </div>
           <nav aria-label="Footer" className="lp-foot-links">
-            <Link href="/">Home</Link>
-            <Link href="/app">Market</Link>
-            <Link href="/app/provider">Provide GPUs</Link>
-            <Link href="/app/developers">Developers</Link>
             <Link href="/design-system">Design system</Link>
           </nav>
         </footer>
@@ -104,14 +100,10 @@ function Gate({ children }: { children: ReactNode }) {
         <Still name={art} className="wl-signin-art" />
         <div className="wl-signin-copy">
           <h2 className="ap-h2">Sign in to open this page.</h2>
-          <p className="ap-p">Signing in can&apos;t spend.</p>
           <div className="ap-actions">
             <button type="button" className="lp-btn lp-btn-primary lp-btn-lg" onClick={() => setSigning(true)}>
               Sign in with Ethereum
             </button>
-            <Link href="/app" className="lp-btn lp-btn-lg">
-              Browse the market
-            </Link>
           </div>
         </div>
       </div>

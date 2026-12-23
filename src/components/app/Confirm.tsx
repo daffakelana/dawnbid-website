@@ -6,7 +6,6 @@ import { useState } from "react";
 import { getModel } from "@/lib/models";
 import { providerHref } from "@/lib/providerRecord";
 import {
-  auctionProjection,
   bondFor,
   CHAIN_ID,
   CHAIN_NAME,
@@ -20,7 +19,7 @@ import {
   short,
   useAppState,
 } from "@/lib/store";
-import { clock, QUOTE_MS, timeFmt, useQuote } from "./Compare";
+import { clock, QUOTE_MS, useQuote } from "./Compare";
 import { draftProblems, K, rowWord } from "./NewBatch";
 import { CopyText, Dialog, Empty, FlowSteps, Icon, Kv, Loading, PageHead, Usdg, useNow } from "./ui";
 import { SignInDialog } from "./Wallet";
@@ -73,7 +72,6 @@ export function Confirm() {
   const inst = bookNow ? instantQuote(d) : null;
   const offer = inst?.offer ?? null;
   const hold = offer ? offer.maxBill : budget;
-  const proj = offer ?? auctionProjection(d);
   const provHref = offer ? providerHref(offer.provider) : null;
   const holdsAfter = openHolds(s) + hold;
   const overHolds = holdsAfter > OPEN_HOLD_LIMIT;
@@ -130,7 +128,7 @@ export function Confirm() {
             <section className="nb-block" aria-labelledby="cf-job">
               <div className="ap-sec-head">
                 <h2 id="cf-job" className="ap-h2">
-                  The job <span className="dim">as signed</span>
+                  The job
                 </h2>
                 <div className="ap-sec-aside">
                   <Link href="/app/new" className="ap-link nb-ilink">
@@ -143,22 +141,6 @@ export function Confirm() {
                 className="cf-kv"
                 rows={[
                   {
-                    k: <K icon="chain">Network</K>,
-                    v: (
-                      <>
-                        {CHAIN_NAME} <span className="dim num">{CHAIN_ID}</span>
-                      </>
-                    ),
-                  },
-                  {
-                    k: <K icon="wallet">Payer</K>,
-                    v: s.session ? (
-                      <CopyText value={s.session.address} display={short(s.session.address, 8, 6)} label="payer address" />
-                    ) : (
-                      <span className="dim">Set at sign-in</span>
-                    ),
-                  },
-                  {
                     k: <K icon="file">File</K>,
                     v: (
                       <span className="cf-two">
@@ -167,35 +149,20 @@ export function Confirm() {
                       </span>
                     ),
                   },
-                  {
-                    k: <K icon="shield">Digest</K>,
-                    v: <CopyText value={d.batch.digest} display={`sha256 ${short(d.batch.digest, 10, 8)}`} label="file digest" />,
-                  },
-                  {
-                    k: <K icon="cpu">Model</K>,
-                    v: (
-                      <span className="cf-two">
-                        <span>{m.name}</span>
-                        <span className="ap-id dim">{m.revision}</span>
-                      </span>
-                    ),
-                  },
+                  { k: <K icon="cpu">Model</K>, v: m.name },
                   {
                     k: <K icon={bookNow ? "play" : "gavel"}>Booking</K>,
                     v: bookNow ? (
                       offer ? (
-                        <span className="cf-two">
-                          <span>
-                            Book now,{" "}
-                            {provHref ? (
-                              <Link href={provHref} className="jv-prov-link">
-                                {offer.provider}
-                              </Link>
-                            ) : (
-                              offer.provider
-                            )}
-                          </span>
-                          <span className="dim">Provider, rates and payout address fixed</span>
+                        <span>
+                          Book now,{" "}
+                          {provHref ? (
+                            <Link href={provHref} className="jv-prov-link">
+                              {offer.provider}
+                            </Link>
+                          ) : (
+                            offer.provider
+                          )}
                         </span>
                       ) : (
                         <span className="cf-bad">Book now, no provider fits</span>
@@ -209,47 +176,71 @@ export function Confirm() {
                     v: (
                       <span className="cf-two">
                         <span>{d.windowH} h after funding</span>
-                        <span className="dim">Late: no charge, full refund</span>
+                        <span className="dim">Late: full refund</span>
                       </span>
                     ),
                   },
-                  {
-                    k: <K icon="clock">Projected</K>,
-                    v:
-                      proj && now > 0 ? (
-                        <span className="cf-two">
-                          <span className="num">
-                            Start {timeFmt(now + proj.startMin * 60_000)} · finish {timeFmt(now + proj.finishMin * 60_000)}
-                          </span>
-                          <span className="dim">Estimate. The deadline stays fixed.</span>
-                        </span>
-                      ) : (
-                        <span className="dim">No route</span>
-                      ),
-                  },
-                  { k: <K icon="globe">Regions</K>, v: d.regions.length ? d.regions.join(", ") : "Any" },
-                  { k: <K icon="server">Replacement</K>, v: d.allowReplace ? "Allowed" : "Not allowed" },
-                  {
-                    k: <K icon="clock">Quote</K>,
-                    v:
-                      !ready || now === 0 ? (
-                        <span className="dim">Checking</span>
-                      ) : expired ? (
-                        <span className="cf-bad">Expired</span>
-                      ) : (
-                        <span>
-                          <span className="ap-id">{quote!.id}</span> <span className="dim num">{clock(left)}</span>
-                        </span>
-                      ),
-                  },
+                  // Limits show only when the person set them.
+                  ...(d.regions.length ? [{ k: <K icon="globe">Regions</K>, v: d.regions.join(", ") }] : []),
+                  ...(d.allowReplace ? [{ k: <K icon="server">Replacement</K>, v: "Allowed" }] : []),
                 ]}
               />
+              <details className="ap-more">
+                <summary>Technical details</summary>
+                <Kv
+                  className="cf-kv"
+                  rows={[
+                    {
+                      k: "Network",
+                      v: (
+                        <>
+                          {CHAIN_NAME} <span className="dim num">{CHAIN_ID}</span>
+                        </>
+                      ),
+                    },
+                    {
+                      k: "Payer",
+                      v: s.session ? (
+                        <CopyText value={s.session.address} display={short(s.session.address, 8, 6)} label="payer address" />
+                      ) : (
+                        <span className="dim">Set at sign-in</span>
+                      ),
+                    },
+                    {
+                      k: "File digest",
+                      v: <CopyText value={d.batch.digest} display={`sha256 ${short(d.batch.digest, 10, 8)}`} label="file digest" />,
+                    },
+                    {
+                      k: "Tokens",
+                      v: (
+                        <span className="num">
+                          about {d.batch.inputTokens.toLocaleString("en-US")} in · up to {d.batch.maxOutputTokens.toLocaleString("en-US")} out
+                        </span>
+                      ),
+                    },
+                    { k: "Model revision", v: <span className="ap-id">{m.revision}</span> },
+                    {
+                      k: "Quote",
+                      v:
+                        !ready || now === 0 ? (
+                          <span className="dim">Checking</span>
+                        ) : expired ? (
+                          <span className="cf-bad">Expired</span>
+                        ) : (
+                          <span>
+                            <span className="ap-id">{quote!.id}</span> <span className="dim num">{clock(left)}</span>
+                          </span>
+                        ),
+                    },
+                  ]}
+                />
+              </details>
             </section>
 
             <section className="nb-block" aria-labelledby="cf-rules">
               <div className="ap-sec-head">
                 <h2 id="cf-rules" className="ap-h2">
-                  Terms <span className="dim">when you sign</span>
+                  Terms
                 </h2>
               </div>
               <Kv
@@ -264,16 +255,13 @@ export function Confirm() {
                         },
                       ]
                     : [
-                        { k: <K icon="stop">Cancel</K>, v: "Full refund before bids close, 2 min" },
+                        { k: <K icon="stop">Cancel</K>, v: "Full refund until bids close" },
                         { k: <K icon="refund">No bid</K>, v: "Full refund after 5 min" },
                       ]),
                   { k: <K icon="flag">Challenge</K>, v: "24 h after the bill. No ruling in 72 h: charge back." },
-                  {
-                    k: <K icon="key">Funding</K>,
-                    v: policy
-                      ? `Your signature, or agent ${policy.agent} (up to ${formatMicro(policy.perJob)} USDG)`
-                      : "Your signature",
-                  },
+                  ...(policy
+                    ? [{ k: <K icon="key">Funding</K>, v: `You, or agent ${policy.agent} up to ${formatMicro(policy.perJob)} USDG` }]
+                    : []),
                 ]}
               />
             </section>
@@ -288,9 +276,9 @@ export function Confirm() {
               <Kv
                 className="cf-kv cf-rules"
                 rows={[
-                  { k: <K icon="pulse">Probes</K>, v: "Catch odd results. Can't prove the exact weights or where it ran." },
+                  { k: <K icon="pulse">Probes</K>, v: "Can't prove the exact weights or where it ran." },
                   { k: <K icon="server">Dawnbid</K>, v: "Decides which bids get in and keeps your files available." },
-                  { k: <K icon="file">Output</K>, v: "Untrusted data. Check it before you use it." },
+                  { k: <K icon="file">Output</K>, v: "Untrusted. Check it before you use it." },
                 ]}
               />
             </section>
@@ -323,22 +311,13 @@ export function Confirm() {
                       </span>
                     ),
                   },
-                  { k: <K icon="wallet">Wallet after</K>, v: <Usdg micro={BigInt(s.usdg) - hold} /> },
-                  {
-                    k: <K icon="lock">Open holds</K>,
-                    v: (
-                      <span className={overHolds ? "cf-bad" : undefined}>
-                        <Usdg micro={holdsAfter} /> <span className="dim">/ 1,000</span>
-                      </span>
-                    ),
-                  },
                 ]}
               />
 
               {overHolds && (
                 <div className="ap-alert is-bad" role="alert">
                   <Icon name="warning" />
-                  <span>Over the 1,000 USDG open-hold limit.</span>
+                  <span>With your open jobs, this passes the 1,000 USDG limit.</span>
                 </div>
               )}
               {!supported && (
@@ -415,14 +394,9 @@ export function Confirm() {
                   </span>
                 ),
               },
-              { k: <K icon="chain">Network</K>, v: CHAIN_NAME },
-              { k: <K icon="clock">Quote</K>, v: <span className="ap-id">{quote?.id}</span> },
             ]}
           />
-          <p className="ap-note nb-k">
-            <Icon name="info" />
-            Prototype: simulated, no real funds.
-          </p>
+          <p className="ap-note">Simulated. No real funds move.</p>
           {funding === "pending" ? (
             <p className="ap-loading" role="status">
               <span className="ap-spinner" aria-hidden="true" />

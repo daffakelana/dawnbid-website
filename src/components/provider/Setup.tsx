@@ -26,7 +26,7 @@ import {
   type ProviderState,
 } from "@/lib/provider";
 import { OfferEditor } from "./Offers";
-import { modelName, n, Note, ProviderGate, ProviderNav, useProviderView, Word } from "./shared";
+import { modelName, n, ProviderGate, ProviderNav, useProviderView, Word } from "./shared";
 
 export function ProviderSetup() {
   const { s, ready } = useProviderView();
@@ -36,7 +36,6 @@ export function ProviderSetup() {
     <>
       <PageHead
         title="Setup"
-        context="Six steps per pool."
         actions={
           ready ? (
             <button
@@ -68,7 +67,7 @@ function Body({ openId, setOpenId }: { openId: string | null; setOpenId: (id: st
 
   return (
     <>
-      <Section id="pd-pools" title="Your pools" aside={s.pools.length ? `${s.pools.length} ${s.pools.length === 1 ? "pool" : "pools"}` : undefined}>
+      <Section id="pd-pools" title="Your pools">
         {s.pools.length === 0 ? (
           <Empty
             art="provider-rack"
@@ -140,22 +139,14 @@ function Body({ openId, setOpenId }: { openId: string | null; setOpenId: (id: st
       </Section>
 
       <Section id="pd-runner" title="The runner">
-        <div className="ap-two">
-          <Kv
-            rows={[
-              { k: <Meta icon="lock">Connection</Meta>, v: "Outbound TLS, no open ports" },
-              { k: <Meta icon="key">Identity</Meta>, v: "Revocable machine credential" },
-              { k: <Meta icon="server">Secrets</Meta>, v: "Stay on your host" },
-            ]}
-          />
-          <Kv
-            rows={[
-              { k: <Meta icon="pulse">Heartbeat</Meta>, v: "Every 15 s" },
-              { k: <Meta icon="search">Probe</Meta>, v: "Every 5 min" },
-              { k: <Meta icon="shield">May do</Meta>, v: "Claim work, sign usage" },
-            ]}
-          />
-        </div>
+        <Kv
+          className="pd-narrow"
+          rows={[
+            { k: <Meta icon="lock">Connection</Meta>, v: "Outbound TLS, no open ports" },
+            { k: <Meta icon="server">Secrets</Meta>, v: "Stay on your host" },
+            { k: <Meta icon="shield">May do</Meta>, v: "Claim work, sign usage" },
+          ]}
+        />
       </Section>
 
       <Section id="pd-example" title="Example data">
@@ -256,22 +247,12 @@ function Panel({ s, p, now, onRevoke }: { s: ProviderState; p: Pool; now: number
         <Results p={p} />
         <Kv
           rows={[
-            { k: "Status", v: <Word tone={h.tone}>{h.word}</Word> },
             { k: <Meta icon="key">Credential</Meta>, v: p.credential ? <span className="ap-id">{short(p.credential, 7, 4)}</span> : "Revoked" },
-            { k: <Meta icon="calendar">Issued</Meta>, v: p.credentialAt ? utcDay(p.credentialAt) : "None" },
             { k: <Meta icon="file">Retention</Meta>, v: RETENTION.find((r) => r.id === p.retention)?.label ?? p.retention },
           ]}
         />
       </div>
       <div className="ap-actions">
-        <Link className="lp-btn" href="/app/provider">
-          <Icon name="pulse" />
-          Health
-        </Link>
-        <Link className="lp-btn" href="/app/provider/offers">
-          <Icon name="edit" />
-          Edit rates
-        </Link>
         {!h.ready && p.credential && (
           <button type="button" className="lp-btn" onClick={() => restartRunner(p.id)}>
             <Icon name="retry" />
@@ -295,7 +276,6 @@ function Results({ p, waiting = false }: { p: Pool; waiting?: boolean }) {
       <h3 className="ap-h3">Benchmark</h3>
       <Kv
         rows={[
-          { k: "Test version", v: p.bench.version },
           { k: <Meta icon="clock">First output</Meta>, v: `${p.bench.ttftMs} ms` },
           { k: <Meta icon="pulse">Throughput</Meta>, v: `${n(p.bench.tps)} tokens/s` },
           { k: <Meta icon="warning">Error rate</Meta>, v: `${p.bench.errorPct.toFixed(1)}%` },
@@ -380,7 +360,6 @@ function Bench({ p }: { p: Pool }) {
   return (
     <div className="ap-box ap-stack">
       <h3 className="ap-h3">Benchmark {p.name}</h3>
-      <Word>Runner connected</Word>
       <Kv
         rows={[
           { k: <Meta icon="file">Format</Meta>, v: "One result per custom_id" },
@@ -525,7 +504,7 @@ function ApplyForm({ p }: { p: Pool }) {
             />
             <span className="unit">tokens/s</span>
           </div>
-          {err("throughput") ? <span className="field-error">{errs.throughput}</span> : <span className="help">The benchmark checks this</span>}
+          {err("throughput") ? <span className="field-error">{errs.throughput}</span> : null}
         </div>
         <div className="field">
           <label htmlFor={`${uid}-slots`}>Slots</label>
@@ -569,7 +548,7 @@ function ApplyForm({ p }: { p: Pool }) {
               </button>
             )}
           </div>
-          {err("signed") ? <span className="field-error">{errs.signed}</span> : <span className="help">Awards stay bound to it.</span>}
+          {err("signed") ? <span className="field-error">{errs.signed}</span> : null}
         </div>
       </div>
       <div className="ap-actions">

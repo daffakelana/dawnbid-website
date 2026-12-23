@@ -222,31 +222,6 @@
   font-size: 12.5px;
 }
 
-.nb-facts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.nb-ctx {
-  display: grid;
-  gap: 8px;
-}
-
-.nb-ctx-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-}
-
-.nb-ctx-v {
-  font-size: 14px;
-}
-
-.nb-ctx .ap-meter.is-over > span {
-  background: var(--red);
-}
-
 /* Sample rows in the dark console. */
 .nb-preview-list {
   display: grid;
@@ -266,14 +241,6 @@
 .nb-pv-id {
   color: #58d5ba;
   font-family: var(--font-mono), ui-monospace, monospace;
-}
-
-.nb-pv-max {
-  grid-row: 1;
-  grid-column: 2;
-  color: var(--ink-3);
-  font-family: var(--font-mono), ui-monospace, monospace;
-  text-align: right;
 }
 
 .nb-pv-prompt {
@@ -349,37 +316,8 @@
   cursor: not-allowed;
 }
 
-.nb-money {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
-
 .nb-money-in {
-  flex: 0 1 240px;
-}
-
-.nb-money-side {
-  display: grid;
-  gap: 2px;
-  padding-left: 20px;
-  border-left: 1px solid var(--line);
-}
-
-.nb-money-est {
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--text-2);
-}
-
-.nb-money-est .num {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.nb-money-est.is-none {
-  color: var(--text-3);
+  max-width: 240px;
 }
 
 /* ---------- Who can run it ---------- */
@@ -459,7 +397,6 @@
   color: var(--text-2);
 }
 
-.cp-quote .ap-id,
 .cp-quote-left {
   color: var(--text);
 }
@@ -469,26 +406,6 @@
   font-weight: 500;
 }
 
-
-.cp-k {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cp-k.is-bookable .dot {
-  color: var(--green);
-}
-
-.cp-k.is-estimate .dot {
-  color: var(--amber);
-}
-
-.cp-k.is-unavailable .dot {
-  color: var(--text-3);
-}
-
-.cp-k.is-over .dot,
 .cp-win.is-over .cp-state .dot {
   color: var(--amber);
 }
@@ -685,7 +602,7 @@
 
 .cp-why li {
   display: grid;
-  grid-template-columns: 136px 120px minmax(0, 1fr);
+  grid-template-columns: 136px minmax(0, 1fr);
   align-items: baseline;
   gap: 4px 16px;
   padding: 12px 0;
@@ -700,11 +617,6 @@
 
 .cp-why-w {
   font-weight: 500;
-}
-
-.cp-why .cp-k {
-  color: var(--text-2);
-  font-size: 13px;
 }
 
 .cp-why-r {
@@ -837,11 +749,6 @@
     margin-left: 62px;
   }
 
-  .nb-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
   .nb-issues li {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -862,12 +769,7 @@
   }
 
   .nb-money-in {
-    flex-basis: 100%;
-  }
-
-  .nb-money-side {
-    padding-left: 0;
-    border-left: 0;
+    max-width: none;
   }
 
   .nb-model .field {
@@ -919,12 +821,8 @@
   }
 
   .cp-why li {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 12px;
-  }
-
-  .cp-why-r {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 
   .cp-acts .lp-btn {

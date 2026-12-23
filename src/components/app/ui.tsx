@@ -61,6 +61,7 @@ export function Section({
   title,
   dim,
   aside,
+  hideTitle = false,
   children,
   className = "",
 }: {
@@ -68,12 +69,14 @@ export function Section({
   title: ReactNode;
   dim?: ReactNode;
   aside?: ReactNode;
+  /** For a page whose only section would repeat the page title. Screen readers still get it. */
+  hideTitle?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <section className={`ap-sec ${className}`} aria-labelledby={id}>
-      <div className="ap-sec-head">
+      <div className={hideTitle ? "sr-only" : "ap-sec-head"}>
         <h2 id={id} className="ap-h2">
           {typeof title === "string" ? title.replace(/\.$/, "") : title}
           {dim && (
@@ -227,14 +230,14 @@ export function FlowSteps({ current, reachable }: { current: 0 | 1 | 2; reachabl
   );
 }
 
-/** Empty state: what is missing, why, and the one action that fills it. Optional 3D still. */
-export function Empty({ title, children, action, art }: { title: string; children: ReactNode; action?: ReactNode; art?: StillName }) {
+/** Empty state: what is missing and the one action that fills it. Add a line only for what the title can't say. Optional 3D still. */
+export function Empty({ title, children, action, art }: { title: string; children?: ReactNode; action?: ReactNode; art?: StillName }) {
   return (
     <div className={`ap-empty${art ? "" : " is-plain"}`}>
       {art && <Still name={art} />}
       <div>
         <p className="ap-empty-title">{title}</p>
-        <p>{children}</p>
+        {children && <p>{children}</p>}
         {action && <div className="ap-empty-action ap-actions">{action}</div>}
       </div>
     </div>

@@ -8,11 +8,9 @@ import { formatRate, getModel, WINDOW_FACTOR } from "@/lib/models";
 import { providerHref } from "@/lib/providerRecord";
 import {
   auctionProjection,
-  bondFor,
   estimateFor,
   hex,
   instantQuote,
-  PACK_MIN,
   parseMicro,
   updateDraft,
   useAppState,
@@ -90,8 +88,6 @@ export function useQuote(d: Draft, fresh: boolean) {
   return { quote, ready, renew };
 }
 
-const PACK_LABEL = `${PACK_MIN} min`;
-
 export function clock(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -116,8 +112,8 @@ const MODES: { id: BookMode; label: string; icon: "gavel" | "play" }[] = [
 
 type Kind = "bookable" | "estimate" | "over" | "unavailable";
 
-const KIND_WORD: Record<Kind, string> = {
-  bookable: "Bookable",
+/** Said only where a window can't simply be booked. */
+const KIND_WORD: Record<Exclude<Kind, "bookable">, string> = {
   estimate: "Estimate only",
   over: "Over budget",
   unavailable: "Not available",
@@ -204,40 +200,15 @@ export function Compare() {
   const expired = ready && now > 0 && (!quote || left <= 0);
   const bookNow = d.mode === "now";
   const back = !bookNow && picked.estimate !== null && picked.estimate <= budget ? budget - picked.estimate : null;
-  const due = now + picked.w * 3600_000;
   const f = WINDOW_FACTOR[picked.w];
   const offer = picked.offer;
   const canGo = bookNow ? !!offer : picked.kind !== "unavailable";
   const at = (min: number) => timeFmt(now + min * 60_000);
 
   const projected = {
-    k: <K icon="clock">Projected</K>,
-    v:
-      now > 0 && picked.proj ? (
-        <span className="cf-two">
-          <span className="num">
-            Start {at(picked.proj.startMin)} · finish {at(picked.proj.finishMin)}
-          </span>
-          <span className="dim">Estimate, packaging {PACK_LABEL} included</span>
-        </span>
-      ) : (
-        <span className="dim">No route</span>
-      ),
+    k: <K icon="clock">Likely finish</K>,
+    v: now > 0 && picked.proj ? <span className="num">{at(picked.proj.finishMin)}</span> : <span className="dim">No route</span>,
   };
-  const deadline = [
-    { k: <K icon="calendar">Deadline</K>, v: `${picked.w} h after funding` },
-    {
-      k: <K icon="calendar">Due</K>,
-      v:
-        now > 0 ? (
-          <span className="num">
-            {timeFmt(due)} <span className="dim">· {timeFmt(due, true)} UTC</span>
-          </span>
-        ) : (
-          "\u00a0"
-        ),
-    },
-  ];
   const href = offer ? providerHref(offer.provider) : null;
 
   const pickRows = bookNow
@@ -260,7 +231,6 @@ export function Compare() {
           ),
         },
         projected,
-        ...deadline,
         {
           k: <K icon="coins">Per 1M</K>,
           v: offer ? (
@@ -271,16 +241,13 @@ export function Compare() {
             <span className="dim">None fits</span>
           ),
         },
-        { k: <K icon="shield">Bond</K>, v: offer ? <Usdg micro={bondFor(offer.maxBill)} /> : <span className="dim">None</span> },
         {
           k: <K icon="lock">Hold</K>,
           v: picked.estimate !== null ? <Usdg micro={picked.estimate} /> : <span className="dim">None fits</span>,
         },
       ]
     : [
-        { k: <K icon="gavel">Auction</K>, v: "2 min after funding" },
         projected,
-        ...deadline,
         {
           k: <K icon="coins">Per 1M</K>,
           v:
@@ -291,10 +258,6 @@ export function Compare() {
             ) : (
               <span className="dim">No route</span>
             ),
-        },
-        {
-          k: <K icon="coins">Estimate</K>,
-          v: picked.estimate !== null ? <Usdg micro={picked.estimate} /> : <span className="dim">No route</span>,
         },
         {
           k: <K icon="refund">Back at award</K>,
@@ -313,16 +276,11 @@ export function Compare() {
 
   return (
     <div className="ap-page">
-      <PageHead
-        title="Compare windows"
-        context="Estimates. Your budget is the most you pay."
-        actions={<FlowSteps current={1} reachable={2} />}
-      />
+      <PageHead title="Compare windows" actions={<FlowSteps current={1} reachable={2} />} />
 
       <Section
         id="cp-win"
-        title={`${bookable} of 6`}
-        dim="fit your budget"
+        title="Delivery window"
         aside={
           <span className="cp-quote">
             {!ready || now === 0 ? (
@@ -333,16 +291,11 @@ export function Compare() {
                 Quote expired
               </span>
             ) : (
-              <span className="nb-k" title="Quote holds for 5 minutes">
+              <span className="nb-k">
                 <Icon name="clock" />
-                <span className="ap-id">{quote!.id}</span>
-                <span className="num cp-quote-left">{clock(left)}</span>
+                Quote holds for <span className="num cp-quote-left">{clock(left)}</span>
               </span>
             )}
-            <button type="button" className="lp-btn lp-btn-sm" onClick={renew}>
-              <Icon name="retry" />
-              Refresh quote
-            </button>
           </span>
         }
       >
@@ -362,7 +315,7 @@ export function Compare() {
             ))}
           </div>
           <p className="ap-note">
-            {bookNow ? "Fixed price from one ready provider. No auction." : "Providers bid for 2 min. Often lower."}
+            {bookNow ? "Fixed price, no auction." : "Providers bid for 2 min."}
           </p>
         </div>
 
@@ -381,17 +334,19 @@ export function Compare() {
                 onClick={() => updateDraft({ windowH: r.w })}
               >
                 <span className="cp-w num">{r.w} h</span>
-                <span className="cp-state">
-                  <span className="dot" aria-hidden="true" />
-                  {KIND_WORD[r.kind]}
-                </span>
+                {(r.kind === "estimate" || r.kind === "over") && (
+                  <span className="cp-state">
+                    <span className="dot" aria-hidden="true" />
+                    {KIND_WORD[r.kind]}
+                  </span>
+                )}
                 {r.estimate !== null ? (
                   <span className="cp-price">
                     <span className="cp-cap">{bookNow ? (r.kind === "over" ? "From" : "Fixed") : "About"}</span>
                     <Usdg micro={r.estimate} />
                   </span>
                 ) : (
-                  <span className="cp-price is-none">No route</span>
+                  <span className="cp-price is-none">{KIND_WORD.unavailable}</span>
                 )}
                 <span className="cp-due">
                   {now > 0 && !off ? (
@@ -407,7 +362,7 @@ export function Compare() {
           })}
         </div>
 
-        {/* The head already says how many fit; only explain the misses. */}
+        {/* The cards say which ones fit; only explain the misses. */}
         {others.length > 0 ? (
           <div className="cp-why">
             <h3 className="ap-h3">{bookable === 0 ? "Why none fit" : "Why not the others"}</h3>
@@ -415,10 +370,6 @@ export function Compare() {
               {others.map((r) => (
                 <li key={r.ws.join("-")}>
                   <span className="cp-why-w num">{r.ws.length === 6 ? "All six" : `${r.ws.join(", ")} h`}</span>
-                  <span className={`cp-k is-${r.kind}`}>
-                    <span className="dot" aria-hidden="true" />
-                    {KIND_WORD[r.kind]}
-                  </span>
                   <span className="cp-why-r">{r.reason}</span>
                 </li>
               ))}
@@ -440,12 +391,6 @@ export function Compare() {
                     ? "No route. Pick another window."
                     : "Bids may not reach your budget."}
               </p>
-            )}
-            {expired && (
-              <div className="ap-alert is-warn" role="status">
-                <Icon name="warning" />
-                <span>Quote expired. Refresh it to go on.</span>
-              </div>
             )}
             <div className="ap-actions cp-acts">
               <Link href="/app/new" className="lp-btn lp-btn-lg">

@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Dialog, Empty, Icon, Kv, Meta, PageHead, Section, Usdg } from "@/components/app/ui";
 import { parseUsdg, WINDOWS_H, type WindowH } from "@/lib/dawnbid";
 import { getModel, WINDOW_FACTOR } from "@/lib/models";
 import {
   bondFor,
   creditFor,
-  feeFor,
   maxBillFor,
   poolOf,
   rateText,
@@ -16,12 +15,11 @@ import {
   setOfferPaused,
   span,
   usd,
-  utcDay,
   withdrawOffer,
   type Offer,
   type ProviderState,
 } from "@/lib/provider";
-import { modelName, n, Note, ProviderGate, ProviderNav, useProviderView, usdgText, Word } from "./shared";
+import { modelName, n, ProviderGate, ProviderNav, useProviderView, Word } from "./shared";
 
 const H = 3_600_000;
 const D = 24 * H;
@@ -30,7 +28,6 @@ const D = 24 * H;
 const EX_INPUT = 2_000_000;
 const EX_MAXOUT = 500_000;
 const EX_OUT = 100_000;
-const EX_BUDGET = 2_000_000;
 
 export function ProviderOffers() {
   const { s, ready } = useProviderView();
@@ -40,7 +37,6 @@ export function ProviderOffers() {
     <>
       <PageHead
         title="Standing offers"
-        context="Offers bid in matching auctions until they expire."
         actions={
           ready && freePools.length > 0 ? (
             <button type="button" className="lp-btn lp-btn-primary" onClick={() => setEditing("new")}>
@@ -88,7 +84,7 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
           </button>
         </div>
       )}
-      <Section id="pd-offers" title="Your offers" aside="USDG per 1M tokens, in / out">
+      <Section id="pd-offers" title="Your offers" hideTitle>
         {s.offers.length === 0 ? (
           approved.length ? (
             <Empty
@@ -110,9 +106,7 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
                   Finish setup
                 </Link>
               }
-            >
-              A pool must pass its benchmark first.
-            </Empty>
+            />
           )
         ) : (
           <div className="ap-table-wrap">
@@ -120,7 +114,7 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
               <thead>
                 <tr>
                   <th>Pool</th>
-                  <th className="r">Rates</th>
+                  <th className="r">USDG per 1M, in / out</th>
                   <th>Takes</th>
                   <th>Expires</th>
                   <th>Status</th>
@@ -137,17 +131,12 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
                       <td className="ap-td-main">
                         <div className="ap-cell-main">
                           <span>{pool?.name ?? "Removed pool"}</span>
-                          <span>
-                            {pool ? modelName(pool.modelId) : ""}, rev {o.revision}
-                          </span>
+                          {pool && <span>{modelName(pool.modelId)}</span>}
                         </div>
                       </td>
-                      <td data-k="Rates" className="r">
+                      <td data-k="USDG per 1M, in / out" className="r">
                         <span className="pd-num">
                           {rateText(o.rateIn)} / {rateText(o.rateOut)}
-                        </span>
-                        <span className="pd-sub" title="Max bill on the example batch">
-                          Max {(maxBillFor(EX_INPUT, EX_MAXOUT, o.rateIn, o.rateOut) / 1e6).toFixed(3)}
                         </span>
                       </td>
                       <td data-k="Takes">
@@ -155,14 +144,13 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
                           {o.tiers.map((t) => `${t} h`).join(", ")}
                         </span>
                         <span className="pd-metas">
-                          <Meta icon="clock" label="Hours, UTC">
-                            {String(o.fromH).padStart(2, "0")}-{String(o.toH).padStart(2, "0")}
-                          </Meta>
+                          {(o.fromH > 0 || o.toH < 24) && (
+                            <Meta icon="clock" label="Hours, UTC">
+                              {String(o.fromH).padStart(2, "0")}-{String(o.toH).padStart(2, "0")} UTC
+                            </Meta>
+                          )}
                           <Meta icon="rows" label="Minimum rows">
-                            {n(o.minRows)}+
-                          </Meta>
-                          <Meta icon="cpu" label="Slots">
-                            {o.slots}
+                            {n(o.minRows)}+ rows
                           </Meta>
                         </span>
                       </td>
@@ -170,7 +158,6 @@ function Body({ editing, setEditing }: { editing: string | "new" | null; setEdit
                         <Meta icon="calendar" label="Expires">
                           {expired ? `${span(now - o.expiresAt)} ago` : `in ${span(o.expiresAt - now)}`}
                         </Meta>
-                        <span className="pd-sub">{utcDay(o.expiresAt)}</span>
                       </td>
                       <td data-k="Status">
                         <Word tone={expired ? "bad" : soon ? "warn" : o.paused ? "quiet" : "neutral"}>
@@ -311,7 +298,6 @@ export function OfferEditor({
 
   const maxBill = maxBillFor(EX_INPUT, EX_MAXOUT, rateIn, rateOut);
   const credit = creditFor(EX_INPUT, EX_OUT, rateIn, rateOut);
-  const creditMax = creditFor(EX_INPUT, EX_MAXOUT, rateIn, rateOut);
   const market = model ? maxBillFor(EX_INPUT, EX_MAXOUT, model.rateIn * WINDOW_FACTOR[6], model.rateOut * WINDOW_FACTOR[6]) : null;
   const diff = market ? Math.round(((maxBill - market) / market) * 100) : 0;
 
@@ -482,18 +468,10 @@ export function OfferEditor({
           <p className="ap-big">
             <Usdg micro={usd(maxBill)} />
           </p>
-          <span className="ap-meter" aria-hidden="true" style={{ display: "block", marginTop: 8 }}>
-            <span style={{ width: "100%", "--v": Math.min(1, maxBill / EX_BUDGET) } as CSSProperties} />
-          </span>
-          <p className="ap-note" style={{ marginTop: 6 }}>
-            {maxBill > EX_BUDGET ? `Over the ${usdgText(EX_BUDGET)} budget` : `Fits the ${usdgText(EX_BUDGET)} budget`}
-          </p>
         </div>
         <Kv
           rows={[
-            { k: <Meta icon="coins">Earn at 100k</Meta>, v: <Usdg micro={usd(credit)} /> },
-            { k: <Meta icon="coins">Full output</Meta>, v: <Usdg micro={usd(creditMax)} /> },
-            { k: <Meta icon="receipt">Buyer fee, 5%</Meta>, v: <Usdg micro={usd(feeFor(credit))} /> },
+            { k: <Meta icon="coins">You earn</Meta>, v: <Usdg micro={usd(credit)} /> },
             { k: <Meta icon="shield">Bond, 10%</Meta>, v: <Usdg micro={usd(bondFor(maxBill))} /> },
           ]}
         />

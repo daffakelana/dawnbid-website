@@ -50,22 +50,17 @@ export function Jobs() {
 
   if (!s.hydrated || !now) return <Loading what="jobs" />;
 
-  const head = (
-    <PageHead
-      title="Jobs"
-      actions={
-        <Link href="/app/new" className="lp-btn lp-btn-primary">
-          <Icon name="plus" />
-          New batch
-        </Link>
-      }
-    />
+  const newBatch = (
+    <Link href="/app/new" className="lp-btn lp-btn-primary">
+      <Icon name="plus" />
+      New batch
+    </Link>
   );
 
   if (!s.session) {
     return (
       <div className="ap-page">
-        {head}
+        <PageHead title="Jobs" />
         <Empty
           title="Sign in to see your jobs"
           art="batch-file"
@@ -75,9 +70,7 @@ export function Jobs() {
               Sign in with Ethereum
             </button>
           }
-        >
-          Signing in cannot spend your funds.
-        </Empty>
+        />
         <SignInDialog open={signing} onClose={() => setSigning(false)} />
       </div>
     );
@@ -86,32 +79,25 @@ export function Jobs() {
   if (s.jobs.length === 0) {
     return (
       <div className="ap-page">
-        {head}
+        <PageHead title="Jobs" />
         <Empty
           title="No jobs yet"
           art="batch-file"
           action={
             <>
-              <Link href="/app/new" className="lp-btn lp-btn-primary">
-                <Icon name="plus" />
-                Start a batch
-              </Link>
+              {newBatch}
               <Link href="/app/new?example=1" className="lp-btn">
                 Try the example
               </Link>
             </>
           }
-        >
-          Upload a JSONL file, set a budget, fund it.
-        </Empty>
+        />
       </div>
     );
   }
 
   const held = s.jobs.reduce((a, j) => a + heldNow(j), BigInt(0));
   const back = s.jobs.reduce((a, j) => a + returned(j), BigInt(0));
-  const open = s.jobs.filter((j) => group(j) === "open").length;
-  const review = s.jobs.filter((j) => group(j) === "review").length;
   const countOf = (f: F) => (f === "all" ? s.jobs.length : s.jobs.filter((j) => group(j) === f).length);
   const list = s.jobs.filter((j) => filter === "all" || group(j) === filter);
 
@@ -131,22 +117,20 @@ export function Jobs() {
 
   return (
     <div className="ap-page">
-      {head}
+      <PageHead title="Jobs" actions={newBatch} />
 
       <Facts
         className="jb-facts"
         items={[
           { k: "In escrow", v: <Usdg micro={held} /> },
-          { k: "Open", v: open },
-          { k: "Challenge window", v: review },
           { k: "Returned", v: <Usdg micro={back} /> },
         ]}
       />
 
       <section className="ap-sec jb-sec" aria-labelledby="jb-h">
         <div className="ap-sec-head">
-          <h2 id="jb-h" className="ap-h2">
-            {list.length === 1 ? "1 job" : `${list.length} jobs`}
+          <h2 id="jb-h" className="sr-only">
+            Your jobs
           </h2>
           <div className="seg jb-filter" role="tablist" aria-label="Filter jobs" onKeyDown={onFilterKey}>
             {FILTERS.map((f) => (
@@ -175,9 +159,7 @@ export function Jobs() {
                   Show all
                 </button>
               }
-            >
-              No job matches this filter.
-            </Empty>
+            />
           ) : (
             <div className="ap-table-wrap">
               <table className="ap-table is-stack jb-table">
@@ -278,9 +260,6 @@ function JobRow({
             <Meta icon="rows" label="Rows">
               {n(j.rows)}
             </Meta>
-            <Meta icon="clock" label="Window">
-              {j.windowH} h
-            </Meta>
           </span>
         </span>
       </td>
@@ -323,11 +302,7 @@ function JobRow({
             <Meta icon="refund" label="Returned">
               <Usdg micro={j.refund} /> back
             </Meta>
-          ) : stopped ? (
-            <Meta icon="refund">Returned</Meta>
-          ) : (
-            <Meta icon="lock">Held</Meta>
-          )}
+          ) : null}
         </span>
       </td>
     </tr>

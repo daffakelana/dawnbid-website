@@ -4,16 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { WINDOWS_H, type WindowH } from "@/lib/dawnbid";
-import { formatRate, isStale, MODELS, STALE_AFTER_MIN, WINDOW_FACTOR, type Model } from "@/lib/models";
+import { formatRate, isStale, MODELS, WINDOW_FACTOR, type Model } from "@/lib/models";
 import { REGIONS, type Region, updateDraft } from "@/lib/store";
-import { Empty, Icon, Kv, Meta, PageHead } from "./ui";
+import { Empty, Icon, Kv, PageHead } from "./ui";
 
 type SortId = "price" | "providers" | "record";
-
-function ageLabel(min: number) {
-  if (min < 60) return `${min} min ago`;
-  return `${Math.floor(min / 60)} h ago`;
-}
 
 /** A radio group of buttons with arrow keys, as the landing's deadline picker. */
 function Seg<T extends string | number>({
@@ -106,16 +101,10 @@ export function Market() {
       <PageHead
         title="Market"
         actions={
-          <>
-            <Link href="/app/providers" className="lp-btn">
-              <Icon name="server" />
-              Providers
-            </Link>
-            <Link href="/app/new?example=1" className="lp-btn lp-btn-primary">
-              <Icon name="file" />
-              Try the example file
-            </Link>
-          </>
+          <Link href="/app/new?example=1" className="lp-btn lp-btn-primary">
+            <Icon name="file" />
+            Try the example file
+          </Link>
         }
       />
 
@@ -136,9 +125,8 @@ export function Market() {
       <section className="ap-sec mk-sec" aria-labelledby="mk-title">
         <div className="ap-sec-head">
           <h2 id="mk-title" className="ap-h2">
-            {rows.length} {rows.length === 1 ? "model" : "models"} <span className="dim">for a {windowH} h window</span>
+            {rows.length} {rows.length === 1 ? "model" : "models"}
           </h2>
-          <p className="ap-sec-aside">Example data</p>
         </div>
 
         {rows.length === 0 ? (
@@ -156,9 +144,7 @@ export function Market() {
                 Clear filters
               </button>
             }
-          >
-            Nothing fits {query ? <>&ldquo;{query}&rdquo;</> : "that region"}. Try another region or clear the search.
-          </Empty>
+          />
         ) : (
           <div className="ap-table-wrap">
             <table className="ap-table is-stack mk-table">
@@ -175,7 +161,6 @@ export function Market() {
                   <SortHead id="record" sort={sort} setSort={setSort}>
                     Last 30 days
                   </SortHead>
-                  <th scope="col">Checked</th>
                   <th scope="col">
                     <span className="sr-only">Action</span>
                   </th>
@@ -203,7 +188,7 @@ export function Market() {
                             {m.name}
                           </button>
                           <span className="mk-meta">
-                            {m.family} · {m.revision} · {Math.round(m.context / 1000)}k context
+                            {Math.round(m.context / 1000)}k context
                           </span>
                         </td>
                         <td className="r" data-k="In / out per 1M">
@@ -219,34 +204,18 @@ export function Market() {
                           )}
                         </td>
                         <td data-k="Providers">
-                          <span className="ap-metas mk-metas">
-                            <Meta icon="server" label="Providers ready">
-                              {m.providersReady}
-                            </Meta>
-                            <Meta icon="globe" label="Regions">
-                              {m.regions.join(", ")}
-                            </Meta>
-                          </span>
+                          <span className="num">{m.providersReady}</span> ready
                         </td>
                         <td data-k="Last 30 days">
-                          <span className="num">{m.tasks30d}</span> jobs
-                          <span className="mk-sub num">{m.onTime30d.toFixed(1)}% on time</span>
-                        </td>
-                        <td data-k="Checked">
-                          {stale ? (
-                            <span className="chip chip-warning">
-                              <span className="dot" aria-hidden="true" />
-                              Stale, {ageLabel(m.rateAgeMin)}
-                            </span>
-                          ) : (
-                            <Meta icon="clock" label="Rate checked" className="mk-age">
-                              {ageLabel(m.rateAgeMin)}
-                            </Meta>
-                          )}
+                          <span className="num">{m.onTime30d.toFixed(1)}%</span> on time
+                          <span className="mk-sub num">{m.tasks30d} jobs</span>
                         </td>
                         <td className="r ap-td-act">
                           {stale ? (
-                            <span className="ap-note">Can&apos;t book</span>
+                            <span className="chip chip-warning">
+                              <span className="dot" aria-hidden="true" />
+                              Rate out of date
+                            </span>
                           ) : !supported ? (
                             <button type="button" className="ap-link" onClick={() => setWindowH(m.windows[0])}>
                               Use {m.windows[0]} h
@@ -260,22 +229,19 @@ export function Market() {
                       </tr>
                       {isOpen && (
                         <tr className="mk-detail" id={`mk-d-${m.id}`}>
-                          <td colSpan={6}>
+                          <td colSpan={5}>
                             <div className="mk-detail-in">
                               <Kv
                                 rows={[
                                   { k: "Model ID", v: <span className="ap-id">{m.id}</span> },
-                                  { k: "Weights", v: m.revision },
-                                  { k: "Tokenizer and chat template", v: `Pinned to ${m.revision}` },
-                                  { k: "Context per row", v: `${m.context.toLocaleString("en-US")} tokens` },
+                                  { k: "Revision", v: m.revision },
                                   { k: "Precision", v: "BF16" },
                                 ]}
                               />
                               <Kv
                                 rows={[
-                                  { k: "Output limit", v: "max_tokens 1 to 4,096 per row" },
-                                  { k: "Sampling", v: "temperature 0 to 2" },
-                                  { k: "Windows with a route", v: m.windows.map((w) => `${w} h`).join(", ") },
+                                  { k: "Max output", v: "4,096 tokens a row" },
+                                  { k: "Windows", v: m.windows.map((w) => `${w} h`).join(", ") },
                                   { k: "Regions", v: m.regions.join(", ") },
                                 ]}
                               />
@@ -293,7 +259,7 @@ export function Market() {
 
         <p className="ap-note mk-foot">
           <Icon name="info" size={14} />
-          Rates before the 5% fee. Stale after {STALE_AFTER_MIN} min.
+          Rates exclude the 5% fee.
         </p>
       </section>
     </div>
